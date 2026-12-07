@@ -1,0 +1,178 @@
+/* Chinese long-form article: keep the site's black-on-white style. */
+article {
+  line-height: 1.8;
+}
+
+article h1,
+article h2,
+article h3 {
+  text-transform: none;
+}
+
+article p,
+article li {
+  text-align: justify;
+}
+
+article figure {
+  margin: 1.5em 0;
+}
+
+article figcaption {
+  text-align: left;
+  color: #333;
+}
+
+.interactive-link {
+  color: inherit;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article blockquote p {
+  margin: 0.6em 0;
+}
+
+.toc {
+  margin: 2em 0;
+  padding: 0.75em 1.25em;
+  background: #f5f5f5;
+}
+
+.toc p {
+  margin: 0 0 0.25em;
+  font-weight: 700;
+}
+
+.toc ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.toc li + li {
+  margin-top: 0.15em;
+}
+
+.demo-figure {
+  margin: 1.75em 0;
+}
+
+iframe.demo {
+  display: block;
+  width: 100%;
+  height: 900px;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.foreshadow {
+  margin: 1.5em 0;
+  padding: 0.6em 1.1em;
+  border-left: 3px solid #BA7517;
+  background: #faf6ee;
+}
+
+.foreshadow .aside-label {
+  margin: 0.3em 0 0;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #BA7517;
+  letter-spacing: 0.1em;
+}
+
+.foreshadow p {
+  margin: 0.5em 0;
+}
+
+/* ---- Part openers: make the eleven parts easy to tell apart ---- */
+article {
+  font-size: 16.5px;
+  line-height: 1.9;
+}
+
+article p {
+  margin: 1.15em 0;
+}
+
+.part-break {
+  margin: 5em 0 3.5em;
+  text-align: center;
+  color: #999;
+  letter-spacing: 0.6em;
+}
+
+article h2.part-title {
+  margin: 0 0 1.6em;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+
+.part-title span {
+  display: block;
+}
+
+.part-no {
+  font-size: 0.8em;
+  font-weight: 400;
+  color: #888;
+  letter-spacing: 0.3em;
+}
+
+.part-name {
+  margin-top: 0.3em;
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.part-years {
+  margin-top: 0.4em;
+  font-size: 0.85em;
+  font-weight: 400;
+  color: #888;
+}
+
+article h3 {
+  margin: 2.6em 0 0.7em;
+  font-size: 1.08em;
+}
+
+article h3::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.95em;
+  margin-right: 0.55em;
+  vertical-align: -0.1em;
+  background: #222;
+}
+
+article h1 {
+  font-size: 1.6em;
+  text-align: center;
+  border: 0;
+  margin-bottom: 2.5em;
+}
+
+.lang-switch {
+  margin: -1.8em 0 2.5em;
+  text-align: center;
+  font-size: 0.85em;
+  color: #888;
+}
+
+/* English: small caps-style part label */
+html[lang="en"] .part-no {
+  text-transform: uppercase;
+  font-size: 0.75em;
+  letter-spacing: 0.25em;
+}
+
+/* English reads better ragged-right than justified */
+html[lang="en"] article p,
+html[lang="en"] article li {
+  text-align: left;
+}

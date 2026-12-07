@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poincaré’s clock synchronisation: local time is what the clocks read</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>Poincaré’s clock synchronisation: local time is what the clocks read</h1>
+<p class="sub">On a moving rod, clocks set by light signals with "half out, half back" end up with the front clock set back: exactly Lorentz’s local time t − vx/c².</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>This is the view from the ether (the rest frame). The grey bar is a rod moving right (standing for a moving laboratory).</li>
+<li>There is a clock at each end: A at the back, B at the front. A shows ether time; B starts out "?" and must be set with a light signal. Readings are in units of "the time light takes to cross the rod".</li>
+<li>The yellow dot leaves A, catches up with B, and bounces back to A.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Drag "Rod speed / speed of light", then click "Send light".</li></ul>
+<h2>What to notice</h2>
+<table><tr><th>Slider</th><th>Out</th><th>Back</th><th>B set back by</th></tr>
+<tr><td>0</td><td>1.00</td><td>1.00</td><td>0</td></tr>
+<tr><td>0.3</td><td>1.43</td><td>0.77</td><td>0.33</td></tr>
+<tr><td>0.5</td><td>2.00</td><td>0.67</td><td>0.67</td></tr></table>
+<p>People on the rod cannot measure the one-way speed of light, so they can only agree on "half out, half back", and B ends up set back without anyone noticing. It is the same assumption NTP makes when it treats round-trip delays as symmetric.</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Rod speed / speed of light</label>
+  <input type="range" min="0" max="0.6" step="0.05" value="0.5" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.50</span>
+  <button id="go">Send light</button>
+</div>
+<canvas id="cv" width="680" height="200" style="width:100%;height:auto;display:block;"></canvas>
+<div id="msg" style="font-size:14px;color:var(--text-secondary);min-height:48px;margin-top:0.5rem;line-height:1.6;"></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:0.75rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Out A → B</div><div id="t1" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Back B → A</div><div id="t2" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Clock B set back by</div><div id="off" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">Time unit: the time light takes to cross the rod when it is at rest</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout'),msg=document.getElementById('msg');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=100,L=200,XA0=40,Y=120;
+let t=0,run=false,last=null,done=false;
+function b(){return parseFloat(bs.value);}
+function T1(){return L/(C-b()*C);}function T2(){return L/(C+b()*C);}
+function u(x){return x/(L/C);}
+function stats(){const a=1/(1-b()),c=1/(1+b());
+document.getElementById('t1').textContent=a.toFixed(2);
+document.getElementById('t2').textContent=c.toFixed(2);
+document.getElementById('off').textContent=((a-c)/2).toFixed(2);
+bo.textContent=b().toFixed(2);}
+function clock(x,label,val,hl){
+ctx.fillStyle=hl?'rgba(239,159,39,0.18)':'rgba(136,135,128,0.12)';
+ctx.fillRect(x-42,Y-78,84,40);
+ctx.strokeStyle=hl?'#BA7517':col('--text-muted');ctx.lineWidth=1;ctx.strokeRect(x-42,Y-78,84,40);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText(label,x,Y-63);
+ctx.fillStyle=col('--text-primary');ctx.font='15px sans-serif';ctx.fillText(val,x,Y-45);ctx.textAlign='left';}
+function draw(){
+const W=cv.width;ctx.clearRect(0,0,W,cv.height);
+const v=b()*C,t1=T1(),t2=T2();
+const xa=XA0+v*t,xb=xa+L;
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(0,Y+30);ctx.lineTo(W,Y+30);ctx.stroke();
+ctx.fillStyle=col('--text-muted');ctx.font='12px sans-serif';ctx.fillText('ether (at rest)',W-90,Y+48);
+ctx.fillStyle='rgba(136,135,128,0.45)';ctx.fillRect(xa,Y-6,L,12);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.fillText('motion →',xa+L/2-30,Y+24);
+ctx.fillStyle=col('--text-primary');ctx.beginPath();ctx.arc(xa,Y,6,0,7);ctx.fill();ctx.beginPath();ctx.arc(xb,Y,6,0,7);ctx.fill();
+clock(xa,'clock A (back)',u(t).toFixed(2),false);
+let bval='?';let hl=false;
+if(t>=t1+t2){bval=u((t1+t2)/2+(t-t1)).toFixed(2);hl=true;}
+clock(xb,'clock B (front)',bval,hl);
+let px=null;
+if(t<t1)px=XA0+C*t;else if(t<t1+t2)px=XA0+v*t1+L-C*(t-t1);
+if(px!==null){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(px,Y,7,0,7);ctx.fill();}
+if(run){
+if(t<t1)msg.textContent='Light leaves A, chasing B as it runs ahead…';
+else if(t<t1+t2)msg.textContent='Light reaches B at ether time '+u(t1).toFixed(2)+' and bounces back to A…';
+}
+return t>=t1+t2;}
+function loop(ts){if(!run)return;if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;
+const fin=draw();
+if(fin&&!done){done=true;const t1=u(T1()),t2=u(T2()),h=(t1+t2)/2;
+msg.textContent='Light is back at A after '+(t1+t2).toFixed(2)+' in all. Taking half out and half back, the people on the rod decide B should read '+h.toFixed(2)+' when the light arrived; but the ether time then was '+t1.toFixed(2)+'. So B is set back by '+(t1-h).toFixed(2)+'.';}
+if(t>T1()+T2()+3){run=false;return;}
+requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{t=0;last=null;done=false;msg.textContent='';if(!run){run=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{stats();t=0;run=false;done=false;msg.textContent='';draw();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

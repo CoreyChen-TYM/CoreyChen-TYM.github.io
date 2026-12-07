@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The FitzGerald–Lorentz contraction patch (interferometer)</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>The FitzGerald–Lorentz contraction patch</h1>
+<p class="sub">If the arm along the motion shrinks by a factor √(1−v²/c²), the two beams come back together.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>The pale arrows drifting left are the ether wind (the apparatus moves right with the Earth).</li>
+<li>The small slanted line at the bottom left is the beam splitter, where the light divides in two.</li>
+<li>The rightward "arm 1" lies along the motion (swimmer A in the race); the orange dot travels out and back along it. The upward "arm 2" is perpendicular to the motion (swimmer B); the purple dot travels along it. The lines at the ends are mirrors.</li>
+<li>With contraction switched on, arm 1 gets shorter; the dashed line marks where its mirror used to be.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Drag "Apparatus speed / speed of light"; tick or untick "Length contraction"; click "Send light".</li></ul>
+<h2>What to notice</h2>
+<table><tr><th>Setting</th><th>Beam 1</th><th>Beam 2</th><th>Difference</th></tr>
+<tr><td>0.6, no contraction</td><td>1.56</td><td>1.25</td><td>0.31: the fringes should shift</td></tr>
+<tr><td>0.6, contraction</td><td>1.25</td><td>1.25</td><td>0: what Michelson saw</td></tr>
+<tr><td>0.9, contraction</td><td>2.29</td><td>2.29</td><td>0</td></tr></table>
+<p>At the Earth’s orbital speed the contraction is about one part in 200 million: the Earth’s diameter shrinks by about 6 cm, Michelson’s 11 m light path by about 55 nm.</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 0.75rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Apparatus speed / speed of light</label>
+  <input type="range" min="0" max="0.9" step="0.05" value="0.6" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.60</span>
+</div>
+<div style="display:flex;align-items:center;gap:16px;margin:0 0 1rem;">
+  <label style="font-size:14px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="con"> Length contraction</label>
+  <button id="go">Send light</button>
+</div>
+<canvas id="cv" width="680" height="280" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Beam 1 (arm 1, along the motion)</div><div id="ta" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Beam 2 (arm 2, perpendicular)</div><div id="tb" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Difference</div><div id="td" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">Time unit: the round trip with no ether wind</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout'),con=document.getElementById('con');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const OX=170,OY=245,L=200,C=90;
+let t=0,run=false,last=null,phase=0;
+function B(){return parseFloat(bs.value);}
+function G(){return Math.sqrt(1-B()*B());}
+function La(){return con.checked?L*G():L;}
+function stats(){const b=B(),g=G();let a=1/(1-b*b);if(con.checked)a*=g;const c=1/g;
+document.getElementById('ta').textContent=a.toFixed(2);
+document.getElementById('tb').textContent=c.toFixed(2);
+document.getElementById('td').textContent=Math.abs(a-c)<0.005?'0':(a-c).toFixed(2);
+bo.textContent=b.toFixed(2);}
+function pA(tt){const v=B()*C,l=La(),t1=l/(C-v),t2=l/(C+v);
+if(tt<t1)return[OX+(C-v)*tt,false];if(tt<t1+t2)return[OX+l-(C+v)*(tt-t1),false];return[OX,true];}
+function pB(tt){const u=Math.sqrt(C*C-(B()*C)**2),t1=L/u;
+if(tt<t1)return[OY-u*tt,false];if(tt<2*t1)return[OY-L+u*(tt-t1),false];return[OY,true];}
+function draw(){
+const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+ctx.strokeStyle='rgba(136,135,128,0.35)';ctx.lineWidth=1.5;
+const off=(phase*B()*C)%90;
+for(let y=30;y<H;y+=45){for(let x=W+90-off;x>-90;x-=90){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-22,y);ctx.lineTo(x-16,y-5);ctx.moveTo(x-22,y);ctx.lineTo(x-16,y+5);ctx.stroke();}}
+ctx.fillStyle=col('--text-secondary');ctx.font='13px sans-serif';
+ctx.fillText('ether wind ←',W-120,22);ctx.fillText('apparatus moving →',W-150,40);
+const l=La();
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=6;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(OX,OY);ctx.lineTo(OX+l,OY);ctx.stroke();
+ctx.beginPath();ctx.moveTo(OX,OY);ctx.lineTo(OX,OY-L);ctx.stroke();
+ctx.lineWidth=3;ctx.strokeStyle=col('--text-primary');
+ctx.beginPath();ctx.moveTo(OX+l,OY-18);ctx.lineTo(OX+l,OY+18);ctx.stroke();
+ctx.beginPath();ctx.moveTo(OX-18,OY-L);ctx.lineTo(OX+18,OY-L);ctx.stroke();
+ctx.beginPath();ctx.moveTo(OX-12,OY+12);ctx.lineTo(OX+12,OY-12);ctx.stroke();
+if(con.checked&&l<L-1){ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.strokeStyle=col('--text-muted');
+ctx.beginPath();ctx.moveTo(OX+L,OY-18);ctx.lineTo(OX+L,OY+18);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle=col('--text-muted');ctx.fillText('rest length',OX+L-12,OY+34);}
+ctx.lineCap='butt';ctx.fillStyle=col('--text-secondary');
+ctx.fillText('splitter',OX-60,OY+30);ctx.fillText('arm 1',OX+l/2-12,OY-14);ctx.fillText('arm 2',OX+14,OY-L/2);
+ctx.fillText('mirror',OX+l+8,OY-8);ctx.fillText('mirror',OX+24,OY-L+5);
+const [xa,da]=pA(t),[yb,db]=pB(t);
+ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(xa,OY,8,0,7);ctx.fill();
+ctx.fillStyle='#7F77DD';ctx.beginPath();ctx.arc(OX,yb,8,0,7);ctx.fill();
+ctx.fillStyle=col('--text-primary');
+if(da)ctx.fillText('beam 1 back',OX+30,OY+30);if(db)ctx.fillText('beam 2 back',OX+30,OY-18);
+return da&&db;}
+function loop(ts){if(!run)return;if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;phase+=dt;
+if(draw()){run=false;last=null;requestAnimationFrame(idle);return;}requestAnimationFrame(loop);}
+function idle(ts){if(run)return;if(last===null)last=ts;phase+=Math.min((ts-last)/1000,0.05);last=ts;draw();requestAnimationFrame(idle);}
+document.getElementById('go').onclick=()=>{t=0;last=null;if(!run){run=true;requestAnimationFrame(loop);}};
+function reset(){const was=run;stats();t=0;run=false;last=null;if(was)requestAnimationFrame(idle);}
+bs.oninput=reset;con.onchange=reset;
+stats();requestAnimationFrame(idle);
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

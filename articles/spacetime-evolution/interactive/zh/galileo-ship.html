@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>伽利略的船：松手的球落在哪里</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>伽利略的船：松手的球落在哪里</h1>
+<p class="sub">船匀速前进，桅杆顶上松开一个球。它会落在桅杆脚下，还是被船甩在后面？</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>一艘向右匀速行驶的船，竖线是桅杆。蓝色的球从桅杆顶上松手落下，身后留下轨迹。</li>
+<li>岸上的绿色小桩是参照物：从船上看时，它们往左退。</li>
+<li>勾选"亚里士多德的预期"，会多出一个灰色的球：它假设球一离手就失去向前的运动，只会竖直往下掉。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>选"从岸上看"或"从船上看"，拖动船速，点"松手"。</li></ul>
+<h2>看点</h2>
+<ul>
+<li>从船上看：球竖直落下，落在桅杆脚下。</li>
+<li>从岸上看：球走一条向前弯的抛物线，但它和船一起前进，仍然落在桅杆脚下。</li>
+<li>灰色的球落在桅杆后面。现实中的球不是这样，因为它离手时就带着船的速度，并且一直保持着（惯性）。</li>
+<li>换任何船速，结果都一样：只看船舱里发生的事，分不出船在动还是没动。</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0;flex-wrap:wrap;">
+  <label><input type="radio" name="view" value="shore" checked> 从岸上看</label>
+  <label><input type="radio" name="view" value="ship"> 从船上看</label>
+  <label><input type="checkbox" id="ari"> 亚里士多德的预期</label>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">船速</label>
+  <input type="range" min="0" max="8" step="0.5" value="4" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:60px;">4.0 m/s</span>
+  <button id="go">松手</button>
+</div>
+<canvas id="cv" width="680" height="300" style="width:100%;height:auto;display:block;"></canvas>
+<p id="msg" style="font-size:14px;color:var(--text-secondary);min-height:1.5em"></p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo'),msg=document.getElementById('msg');
+const G=9.8,H=12,PX=14,WATER=230; // mast height 12 m, 14 px per metre
+let t=0,run=false,last=null,looping=false,shipX0=0;
+function v(){return parseFloat(sp.value);}
+function view(){return document.querySelector('input[name=view]:checked').value;}
+const fallT=Math.sqrt(2*H/G);
+function draw(){
+  ctx.clearRect(0,0,680,300);
+  const tf=Math.min(t,fallT);
+  // world positions (metres)
+  const shipX=v()*t;               // mast position
+  const ballX=v()*t, ballY=H-0.5*G*tf*tf;
+  const ariX=0;                      // stops moving horizontally
+  // camera: shore view follows nothing (fixed), ship view follows ship
+  const cam=view()==='ship'?shipX:0;
+  const X=x=>340+(x-cam)*PX - (view()==='shore'?v()*fallT*PX/2:0);
+  const DECK=WATER-20;const Y=y=>DECK-y*PX;
+  ctx.fillStyle='#e6f0fa';ctx.fillRect(0,WATER,680,70);
+  // shore stakes every 5 m
+  ctx.strokeStyle='#1D9E75';ctx.fillStyle='#1D9E75';ctx.lineWidth=2;
+  for(let s=-100;s<=100;s+=5){const x=X(s);if(x<-10||x>690)continue;ctx.beginPath();ctx.moveTo(x,WATER+60);ctx.lineTo(x,WATER+44);ctx.stroke();ctx.beginPath();ctx.arc(x,WATER+42,4,0,7);ctx.fill();}
+  // ship hull
+  const mx=X(shipX);
+  ctx.fillStyle='#f1efe8';ctx.strokeStyle='#5f5e5a';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(mx-110,WATER-20);ctx.lineTo(mx+110,WATER-20);ctx.lineTo(mx+85,WATER+12);ctx.lineTo(mx-85,WATER+12);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#1f1e1d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mx,WATER-20);ctx.lineTo(mx,Y(H)-14);ctx.stroke();
+  // trail of real ball
+  ctx.strokeStyle='rgba(55,138,221,0.6)';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();
+  for(let s=0;s<=tf;s+=0.02){const bx=X(v()*s),by=Y(H-0.5*G*s*s);s===0?ctx.moveTo(bx,by):ctx.lineTo(bx,by);}ctx.stroke();ctx.setLineDash([]);
+  if(document.getElementById('ari').checked){
+    ctx.fillStyle='#b4b2a9';ctx.beginPath();ctx.arc(X(ariX),Y(Math.max(ballY,0))-7,7,0,7);ctx.fill();
+  }
+  ctx.fillStyle='#378ADD';ctx.beginPath();ctx.arc(X(ballX),Y(Math.max(ballY,0))-7,7,0,7);ctx.fill();
+  ctx.fillStyle='#1f1e1d';ctx.font='13px sans-serif';
+  ctx.fillText(view()==='ship'?'从船上看：船不动，岸往后退':'从岸上看：岸不动，船往右开',10,20);
+  if(t>=fallT){
+    msg.textContent='球落在桅杆脚下。'+(document.getElementById('ari').checked?'灰色的球落在桅杆后面约 '+(v()*fallT).toFixed(1)+' 米。':'');
+  }
+}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt*0.6;if(t>fallT+1.2){run=false;}draw();requestAnimationFrame(loop);}
+function reset(){t=0;last=null;msg.textContent='';spo.textContent=v().toFixed(1)+' m/s';draw();}
+document.getElementById('go').onclick=()=>{reset();run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+sp.oninput=reset;document.querySelectorAll('input[name=view]').forEach(r=>r.onchange=draw);document.getElementById('ari').onchange=draw;
+reset();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

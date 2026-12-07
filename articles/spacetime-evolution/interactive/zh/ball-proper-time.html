@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>苹果为什么会掉：固有时最长</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>苹果为什么会掉：固有时最长</h1>
+<p class="sub">抛球 2 秒后接住。往高处飞时间走得快（收益），可动起来表会变慢（代价）；净收益最大的路线正是牛顿抛物线</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>左图：横轴时间（0–2 秒），纵轴高度。橙色曲线是你选的路线（升到设定最高点再落回）。</li>
+<li>右图：横轴最高点高度，纵轴球的钟比"一直待在地上"多走了多少（净收益）；橙色圆点是当前选择。</li>
+<li>三张卡片：高处收益、速度损失、净收益，单位阿秒（10⁻¹⁸ 秒）。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"球飞到的最高点"；勾选"显示牛顿算出的抛物线"对比。</li></ul>
+<h2>看点</h2>
+<table><tr><th>最高点</th><th>收益</th><th>损失</th><th>净收益</th></tr>
+<tr><td>0 米</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>2.0 米</td><td>+290</td><td>−59</td><td>231</td></tr>
+<tr><td>4.9 米</td><td>+711</td><td>−356</td><td>356（最大，= 牛顿抛物线）</td></tr>
+<tr><td>9.8 米</td><td>+1422</td><td>−1422</td><td>0</td></tr></table>
+<p>固有时 ≈ ∫(1 + gh/c² − v²/2c²)dt；乘以 −mc² 就是 ∫(动能 − 势能)dt + 常数：最小作用量原理 = 固有时最长。g = c² × 每米时间快慢差（1.1×10⁻¹⁶）≈ 9.8 m/s²。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 0.75rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">球飞到的最高点</label>
+  <input type="range" min="0" max="10" step="0.1" value="2" id="h" style="flex:1;min-width:160px;">
+  <span id="hout" style="font-size:14px;font-weight:500;min-width:56px;">2.0 米</span>
+</div>
+<label style="font-size:14px;display:flex;align-items:center;gap:6px;margin:0 0 0.75rem;"><input type="checkbox" id="nw"> 显示牛顿算出的抛物线</label>
+<canvas id="cv" width="680" height="280" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">高处带来的收益</div><div id="gain" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">速度带来的损失</div><div id="loss" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">净收益</div><div id="net" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">单位：阿秒（10⁻¹⁸ 秒）。比较对象是"一直待在地上不动"的钟。</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const hs=document.getElementById('h'),nw=document.getElementById('nw');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const G=9.8,T=2,C2=9e16,AS=1e18,HN=G*T*T/8;
+function gain(H){return (2/3)*G*H*T/C2*AS;}
+function loss(H){return 8*H*H/(3*T)/C2*AS;}
+function net(H){return gain(H)-loss(H);}
+const L={x:50,y:30,w:260,h:210},Rp={x:400,y:30,w:250,h:210};
+function draw(){
+const H=parseFloat(hs.value);
+ctx.clearRect(0,0,680,280);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(L.x,L.y+L.h);ctx.lineTo(L.x+L.w,L.y+L.h);ctx.stroke();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';
+ctx.fillText('高度（米）',L.x-6,L.y-10);ctx.fillText('时间（秒）',L.x+L.w-56,L.y+L.h+30);
+const hy=h=>L.y+L.h-h/10*L.h,tx=t=>L.x+t/T*L.w;
+ctx.textAlign='right';for(let k=0;k<=10;k+=5)ctx.fillText(String(k),L.x-6,hy(k)+4);ctx.textAlign='center';
+for(let k=0;k<=2;k++)ctx.fillText(String(k),tx(k),L.y+L.h+16);ctx.textAlign='left';
+if(nw.checked){ctx.setLineDash([5,4]);ctx.strokeStyle=col('--text-secondary');ctx.lineWidth=1.5;ctx.beginPath();
+for(let i=0;i<=60;i++){const t=T*i/60,h=4*HN*t*(T-t)/T/T;const x=tx(t),y=hy(h);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle=col('--text-secondary');ctx.fillText('牛顿',tx(1)+6,hy(HN)-6);}
+ctx.strokeStyle='#D85A30';ctx.lineWidth=2.5;ctx.beginPath();
+for(let i=0;i<=60;i++){const t=T*i/60,h=4*H*t*(T-t)/T/T;const x=tx(t),y=hy(h);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(tx(1),hy(H),5,0,7);ctx.fill();
+const nmax=net(HN);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(Rp.x,Rp.y);ctx.lineTo(Rp.x,Rp.y+Rp.h);ctx.lineTo(Rp.x+Rp.w,Rp.y+Rp.h);ctx.stroke();
+ctx.fillStyle=col('--text-secondary');ctx.fillText('净收益（阿秒）',Rp.x-6,Rp.y-10);ctx.fillText('最高点（米）',Rp.x+Rp.w-70,Rp.y+Rp.h+30);
+const rx=h=>Rp.x+h/10*Rp.w,ry=v=>Rp.y+Rp.h-(v+60)/(nmax*1.15+60)*Rp.h;
+ctx.textAlign='center';for(let k=0;k<=10;k+=5)ctx.fillText(String(k),rx(k),Rp.y+Rp.h+16);ctx.textAlign='left';
+ctx.strokeStyle=col('--border');ctx.beginPath();ctx.moveTo(Rp.x,ry(0));ctx.lineTo(Rp.x+Rp.w,ry(0));ctx.stroke();
+ctx.fillStyle=col('--text-muted');ctx.fillText('0',Rp.x-14,ry(0)+4);
+ctx.strokeStyle='#7F77DD';ctx.lineWidth=2;ctx.beginPath();
+for(let i=0;i<=100;i++){const h=10*i/100;const v=net(h);const x=rx(h),y=ry(v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(rx(H),ry(net(H)),6,0,7);ctx.fill();
+if(Math.abs(H-HN)<0.06){ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('最大！',rx(H)+8,ry(net(H))-8);}
+document.getElementById('hout').textContent=H.toFixed(1)+' 米';
+document.getElementById('gain').textContent='+'+Math.round(gain(H));
+document.getElementById('loss').textContent='−'+Math.round(loss(H));
+document.getElementById('net').textContent=Math.round(net(H));}
+hs.oninput=draw;nw.onchange=draw;draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

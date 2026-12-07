@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einstein’s elevator: the equivalence principle</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>Einstein’s elevator: the equivalence principle</h1>
+<p class="sub">In a small region, gravity and acceleration cannot be told apart. In free fall gravity "disappears"; and so light must be bent by gravity.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>The left elevator is on Earth (the line at the bottom is the ground); the right one is in deep space (the dots are stars).</li>
+<li>Each elevator holds a person and a blue ball; in scene three the yellow line is the path of a light beam.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Pick a scene with its button, then click "Play". Compare the insides of the two elevators.</li></ul>
+<h2>Three scenes</h2>
+<table><tr><th>Scene</th><th>Left (Earth)</th><th>Right (space)</th><th>Can you tell?</th></tr>
+<tr><td>1: Standing</td><td>Resting on the ground; the ball falls</td><td>Pushed by a rocket; the floor "rises to meet" the ball, which stays put</td><td>No</td></tr>
+<tr><td>2: Floating</td><td>Cable cut, falling freely</td><td>Floating at rest</td><td>No</td></tr>
+<tr><td>3: Light</td><td>Light follows a curve (the inference)</td><td>Straight from outside, curved inside the accelerating elevator</td><td>No</td></tr></table>
+<p>The bending of light is slowed down and exaggerated. Astronauts on the space station are not without gravity (it is about 90% of surface gravity there); the whole station is falling freely.</p>
+</div>
+<div style="display:flex;align-items:center;gap:8px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <button id="s1">Scene 1: Standing</button>
+  <button id="s2">Scene 2: Floating</button>
+  <button id="s3">Scene 3: Light</button>
+  <button id="go" style="margin-left:8px;">Play</button>
+</div>
+<canvas id="cv" width="680" height="390" style="width:100%;height:auto;display:block;"></canvas>
+<div id="msg" style="font-size:14px;color:var(--text-secondary);min-height:48px;margin-top:0.5rem;line-height:1.6;"></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const W=180,H=200,D=140,T=1.4,A=2*D/T/T;
+let scene=1,t=0,run=false,last=null,trailL=[],trailR=[],looping=false;
+const stars=Array.from({length:40},(_,i)=>[(i*97)%340+340,(i*53)%380+5]);
+const btns={1:document.getElementById('s1'),2:document.getElementById('s2'),3:document.getElementById('s3')};
+const msg=document.getElementById('msg');
+function mark(){for(const k in btns){btns[k].style.borderColor=(+k===scene)?'var(--border-accent)':'';btns[k].style.color=(+k===scene)?'var(--text-accent)':'';}}
+function box(cx,top){ctx.strokeStyle=col('--text-primary');ctx.lineWidth=2;ctx.strokeRect(cx-W/2,top,W,H);
+ctx.fillStyle='rgba(136,135,128,0.08)';ctx.fillRect(cx-W/2,top,W,H);}
+function person(x,floorY,float){const fy=float?floorY-30:floorY;ctx.strokeStyle=col('--text-secondary');ctx.lineWidth=2;
+ctx.beginPath();ctx.arc(x,fy-62,8,0,7);ctx.stroke();
+ctx.beginPath();ctx.moveTo(x,fy-54);ctx.lineTo(x,fy-24);ctx.moveTo(x,fy-24);ctx.lineTo(x-9,fy);ctx.moveTo(x,fy-24);ctx.lineTo(x+9,fy);
+ctx.moveTo(x,fy-46);ctx.lineTo(x+22,fy-50);ctx.moveTo(x,fy-46);ctx.lineTo(x-14,fy-34);ctx.stroke();}
+function ball(x,y){ctx.fillStyle='#378ADD';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();}
+function rocket(cx,bottom){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.moveTo(cx-20,bottom+2);ctx.lineTo(cx+20,bottom+2);ctx.lineTo(cx,bottom+26+6*Math.sin(t*30));ctx.closePath();ctx.fill();}
+function bg(){ctx.fillStyle=col('--text-muted');stars.forEach(s=>{ctx.fillRect(s[0],s[1],2,2);});
+ctx.strokeStyle='#888780';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,378);ctx.lineTo(320,378);ctx.stroke();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.fillText('ground (Earth)',24,372);
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(340,0);ctx.lineTo(340,390);ctx.stroke();
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('On Earth',20,18);ctx.fillText('In space',350,18);}
+function drawTrail(tr,cx,top){if(tr.length<2)return;ctx.strokeStyle='#EF9F27';ctx.lineWidth=2.5;ctx.beginPath();
+tr.forEach((p,i)=>{const x=cx-W/2+p[0],y=top+p[1];if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
+function draw(){
+ctx.clearRect(0,0,680,390);bg();
+const tt=Math.min(t,T),up=0.5*A*tt*tt;
+const LX=170,RX=510;
+if(scene===1){
+const lt=120;box(LX,lt);person(LX-50,lt+H,false);
+const by=Math.min(lt+60+0.5*A*tt*tt,lt+H-7);ball(LX+20,by);
+const rt=175-up;box(RX,rt);rocket(RX,rt+H);person(RX-50,rt+H,false);
+const rby=Math.min(175+60,rt+H-7);ball(RX+20,rby);
+}else if(scene===2){
+const lt=30+up;box(LX,lt);person(LX-50,lt+H,true);ball(LX+20,lt+60);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.fillText('cable cut ↓',LX-30,lt-8);
+const rt=100;box(RX,rt);person(RX-50,rt+H,true);ball(RX+20,rt+60);
+}else{
+const lt=120;box(LX,lt);
+const rt=175-up;box(RX,rt);rocket(RX,rt+H);
+if(run||t>0){const fx=Math.min(tt/T,1)*W;const fy=40+0.5*A*tt*tt*0.5;
+if(run&&t<=T){trailL.push([fx,fy]);trailR.push([fx,fy]);}
+drawTrail(trailL,LX,lt);drawTrail(trailR,RX,rt);
+ctx.setLineDash([4,4]);ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(RX-W/2,175+40);ctx.lineTo(RX+W/2+30,175+40);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle=col('--text-muted');ctx.font='12px sans-serif';ctx.fillText('from outside: a straight line',RX-W/2,175+34);
+const lp=trailL[trailL.length-1];if(lp&&t<T){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(LX-W/2+lp[0],lt+lp[1],5,0,7);ctx.fill();ctx.beginPath();ctx.arc(RX-W/2+lp[0],rt+lp[1],5,0,7);ctx.fill();}}
+ctx.fillStyle=col('--text-primary');ctx.fillRect(LX-W/2,lt+34,6,12);ctx.fillRect(RX-W/2,rt+34,6,12);}
+}
+const MSG={1:['Left: an elevator at rest on Earth. Right: an elevator pushed by a rocket in space.','In both, the floor presses on the person’s feet and a released ball "falls" to the floor in the same time. Nobody inside can tell whether they are on Earth or being accelerated in space.'],
+2:['Left: the cable is cut and the elevator, person and ball fall freely together. Right: an elevator floating at rest in space.','In both, the person floats and the ball hangs in mid-air. Someone in free fall feels no gravity at all, exactly as if floating in space.'],
+3:['Left: an elevator on Earth. Right: an accelerating elevator in space. Light leaves the left wall horizontally (slowed and exaggerated).','Right: seen from outside the light goes straight, but the elevator is accelerating upward, so inside the light follows a downward curve. Since the two elevators cannot be told apart, light on Earth must bend the same way: gravity bends light.']};
+function setMsg(done){msg.textContent=done?MSG[scene][1]:MSG[scene][0];}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;draw();
+if(t>=T){run=false;looping=false;setMsg(true);return;}requestAnimationFrame(loop);}
+function pick(s){scene=s;t=0;run=false;trailL=[];trailR=[];mark();setMsg(false);draw();}
+btns[1].onclick=()=>pick(1);btns[2].onclick=()=>pick(2);btns[3].onclick=()=>pick(3);
+document.getElementById('go').onclick=()=>{t=0;trailL=[];trailR=[];last=null;run=true;setMsg(false);if(!looping){looping=true;requestAnimationFrame(loop);}};
+pick(1);
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

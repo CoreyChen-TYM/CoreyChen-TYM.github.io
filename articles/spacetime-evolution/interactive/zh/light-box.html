@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爱因斯坦的光盒子：E = mc²</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>爱因斯坦的光盒子：E = mc²</h1>
+<p class="sub">光有动量 E/c，盒子被往后推；质心不能动，所以光必须带走质量 E/c²</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>灰色长方形是密封的盒子，左右粗竖线是盒壁；黄色光点从左墙飞向右墙。</li>
+<li>底部竖直虚线标出盒子起始中心；紫色三角标出整个系统（盒子 + 光）的质心。勾上后，因为那份能量一开始存在左墙里，质心会略偏左，之后一直不动。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul>
+<li>"光的能量"：光占盒子总能量的比例（真实效应极小，这里放大）。</li>
+<li>"把光的质量算进质心"：不勾 = 认为光没有质量；勾上 = 光带着 E/c²。</li>
+<li>点"发光"。</li>
+</ul>
+<h2>看点</h2>
+<table><tr><th>操作</th><th>盒子后退</th><th>质心</th></tr>
+<tr><td>20%，不勾</td><td>0.200</td><td>向左 0.200（违反"质心不动"）</td></tr>
+<tr><td>20%，勾上</td><td>0.200</td><td>0（没动）</td></tr>
+<tr><td>10%，勾上</td><td>0.100</td><td>0（没动）</td></tr></table>
+<p>账本：M·Δx = m·L；Δx = (E/Mc)·(L/c) ⇒ m = E/c²。数字版（假装 c = 10）：M = 100，L = 10，E = 50 → 冲劲 5 → 后退速度 0.05 → 飞行 1 → 后退 0.05 → 100×0.05 = m×10 → m = 0.5 = 50/10²。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 0.75rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">光的能量（占盒子总能量）</label>
+  <input type="range" min="0.05" max="0.3" step="0.05" value="0.2" id="e" style="flex:1;min-width:140px;">
+  <span id="eout" style="font-size:14px;font-weight:500;min-width:40px;">20%</span>
+</div>
+<div style="display:flex;align-items:center;gap:16px;margin:0 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="mc"> 把光的质量算进质心</label>
+  <button id="go">发光</button>
+</div>
+<canvas id="cv" width="680" height="220" style="width:100%;height:auto;display:block;"></canvas>
+<div id="msg" style="font-size:14px;color:var(--text-secondary);min-height:24px;margin-top:0.5rem;"></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:0.75rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">盒子后退了（盒长的几分之几）</div><div id="d1" style="font-size:22px;font-weight:500;">0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">质心移动了</div><div id="d2" style="font-size:22px;font-weight:500;">0</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const es=document.getElementById('e'),mc=document.getElementById('mc'),msg=document.getElementById('msg');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const L=400,C=110,X0=150,Y=90;
+let t=0,run=false,last=null,looping=false;
+function E(){return parseFloat(es.value);}
+function state(tt){const m=E(),v=m*C/(1-m),tf=L/(C+v);
+const tc=Math.max(0,Math.min(tt,tf));const shift=-v*tc;
+const inFlight=tt>0&&tt<tf;const lx=X0+C*tc;
+const boxC=X0+L/2+shift;
+const bxl=X0+shift;
+let cm=boxC,ref=X0+L/2;
+if(mc.checked){const ex=inFlight?lx:(tt>=tf?bxl+L:bxl);cm=(1-m)*boxC+m*ex;ref=X0+L/2-m*L/2;}
+return{shift,inFlight,lx,cm,ref,tf,done:tt>=tf};}
+function draw(){
+ctx.clearRect(0,0,680,220);
+const s=state(t);const bx=X0+s.shift;
+ctx.fillStyle='rgba(136,135,128,0.15)';ctx.fillRect(bx,Y-40,L,80);
+ctx.fillStyle=col('--text-primary');ctx.fillRect(bx-4,Y-40,8,80);ctx.fillRect(bx+L-4,Y-40,8,80);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('左墙（发光）',bx,Y+56);ctx.fillText('右墙（吸收）',bx+L,Y+56);
+if(s.inFlight){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(s.lx,Y,8,0,7);ctx.fill();}
+ctx.setLineDash([4,4]);ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(X0+L/2,Y+66);ctx.lineTo(X0+L/2,Y+100);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle=col('--text-muted');ctx.fillText('盒子起始中心',X0+L/2,Y+112);
+ctx.fillStyle='#7F77DD';ctx.beginPath();ctx.moveTo(s.cm,Y-46);ctx.lineTo(s.cm-8,Y-60);ctx.lineTo(s.cm+8,Y-60);ctx.closePath();ctx.fill();
+ctx.fillStyle='#534AB7';ctx.fillText('质心',s.cm,Y-66);
+ctx.textAlign='left';
+document.getElementById('d1').textContent=(-s.shift/L).toFixed(3);
+const dcm=(s.cm-s.ref)/L;
+document.getElementById('d2').textContent=Math.abs(dcm)<0.0005?'0（没动）':((dcm<0?'向左 ':'向右 ')+Math.abs(dcm).toFixed(3));
+if(t===0)msg.textContent='';else if(s.inFlight)msg.textContent='光往右飞，盒子受后坐力往左退……';else if(s.done)msg.textContent=mc.checked?'光被右墙吸收，盒子停下。质心始终没动，账平了。':'光被右墙吸收，盒子停下。可质心向左漂了，这不可能。';}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;draw();
+if(t>state(0).tf+1.5){run=false;looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{t=0;last=null;run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+es.oninput=()=>{document.getElementById('eout').textContent=Math.round(E()*100)+'%';t=0;run=false;draw();};
+mc.onchange=()=>{draw();};
+draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

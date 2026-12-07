@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双生子佯谬：每年互发生日光信号</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>双生子佯谬：每年互发生日光信号</h1>
+<p class="sub">星星 3 光年外，弟弟以 0.6c 往返（γ = 1.25）。哥哥过 10 年收到 8 道，弟弟过 8 年收到 10 道</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>左边蓝圆是地球（哥哥），右边小圆是星星；三角形是弟弟的飞船，到星星后掉头。</li>
+<li>青色小点：哥哥每年发出的生日信号（往右）；橙色小点：弟弟每年发出的生日信号（往左）。</li>
+<li>下方两条时间轴：哥哥收到弟弟信号的时刻（橙色刻度，地球年）、弟弟收到哥哥信号的时刻（青色刻度，弟弟自己的年）。</li>
+<li>整个动画是地球视角，1 年约演 1.2 秒。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>点"出发"看完整旅程，"重来"重播。</li></ul>
+<h2>看点</h2>
+<table><tr><th></th><th>哥哥</th><th>弟弟</th></tr>
+<tr><td>自己过了</td><td>10 年</td><td>8 年</td></tr>
+<tr><td>慢节奏（每 2 年一道）</td><td>第 0–8 年，4 道</td><td>第 0–4 年，2 道</td></tr>
+<tr><td>快节奏（每半年一道）</td><td>第 8–10 年，4 道</td><td>第 4–8 年，8 道</td></tr></table>
+<p>不对称：弟弟在自己旅程正中间（掉头）就换成快节奏；哥哥要等掉头的光传回来，第 8 年才换。弟弟掉头那一刻，他心目中"地球的此刻"从第 3.2 年跳到第 6.8 年（2 × 0.6 × 3 = 3.6 年）。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;">
+  <button id="go">出发</button>
+  <button id="rs">重来</button>
+  <span id="phase" style="font-size:14px;color:var(--text-secondary);"></span>
+</div>
+<canvas id="cv" width="680" height="290" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">哥哥（地球）：已过 / 收到弟弟的信号</div><div id="a" style="font-size:22px;font-weight:500;">0.0 年 / 0 道</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">弟弟（飞船）：已过 / 收到哥哥的信号</div><div id="b" style="font-size:22px;font-weight:500;">0.0 年 / 0 道</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const X0=80,X1=600,Y=90,SPD=1.2;
+const px=x=>X0+(X1-X0)*x/3;
+const tx=t=>40+600*t/10.5;
+let t=0,run=false,last=null,looping=false;
+function ship(t){if(t<=5)return 0.6*t;if(t<=10)return 3-0.6*(t-5);return 0;}
+function tau(t){return 0.8*Math.min(t,10);}
+const eEmit=[1,2,3,4,5,6,7,8,9,10];
+const sEmit=[1,2,3,4,5,6,7,8].map(k=>{const te=k<=4?1.25*k:5+1.25*(k-4);return[te,ship(te)];});
+function eRecv(te){let lo=te,hi=10.0001;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(m-te>=ship(m)-1e-9)hi=m;else lo=m;}return hi;}
+const eArr=eEmit.map(te=>eRecv(te));
+const sArr=sEmit.map(([te,x])=>te+x);
+function draw(){
+ctx.clearRect(0,0,680,290);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(0),Y);ctx.lineTo(px(3),Y);ctx.stroke();
+ctx.fillStyle='#378ADD';ctx.beginPath();ctx.arc(px(0),Y,16,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('地球（哥哥）',px(0),Y+36);
+ctx.fillStyle='#BA7517';ctx.beginPath();ctx.arc(px(3),Y,9,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.fillText('星星',px(3),Y+36);
+ctx.fillText('3 光年',px(1.5),Y+36);
+const sx=px(ship(t)),dir=(t<5)?1:-1;
+ctx.fillStyle=col('--text-primary');ctx.beginPath();
+ctx.moveTo(sx+12*dir,Y-26);ctx.lineTo(sx-8*dir,Y-34);ctx.lineTo(sx-8*dir,Y-18);ctx.closePath();ctx.fill();
+ctx.fillText('弟弟',sx,Y-42);
+eEmit.forEach((te,i)=>{if(t>=te&&t<eArr[i]){ctx.fillStyle='#1D9E75';ctx.beginPath();ctx.arc(px(t-te),Y-8,5,0,7);ctx.fill();}});
+sEmit.forEach(([te,x],i)=>{if(t>=te&&t<sArr[i]){ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(px(x-(t-te)),Y+8,5,0,7);ctx.fill();}});
+const ty1=200,ty2=250;
+ctx.textAlign='left';ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');
+ctx.fillText('哥哥收到弟弟信号的时刻（地球年）',40,ty1-24);
+ctx.fillText('弟弟收到哥哥信号的时刻（弟弟自己的年）',40,ty2-24);
+[ty1,ty2].forEach(y=>{ctx.strokeStyle=col('--text-muted');ctx.beginPath();ctx.moveTo(tx(0),y);ctx.lineTo(tx(10.5),y);ctx.stroke();
+for(let k=0;k<=10;k++){ctx.beginPath();ctx.moveTo(tx(k),y);ctx.lineTo(tx(k),y+4);ctx.stroke();ctx.fillStyle=col('--text-muted');ctx.textAlign='center';ctx.fillText(String(k),tx(k),y+16);}});
+ctx.textAlign='left';
+let na=0,nb=0;
+sArr.forEach(ta=>{if(t>=ta-1e-6){na++;ctx.fillStyle='#D85A30';ctx.fillRect(tx(ta)-2,ty1-12,4,12);}});
+eArr.forEach(ta=>{if(t>=ta-1e-6){nb++;const tt=tau(ta);ctx.fillStyle='#1D9E75';ctx.fillRect(tx(tt)-2,ty2-12,4,12);}});
+ctx.strokeStyle=col('--text-primary');ctx.setLineDash([3,3]);
+ctx.beginPath();ctx.moveTo(tx(Math.min(t,10)),ty1-14);ctx.lineTo(tx(Math.min(t,10)),ty1+2);ctx.stroke();
+ctx.beginPath();ctx.moveTo(tx(tau(t)),ty2-14);ctx.lineTo(tx(tau(t)),ty2+2);ctx.stroke();ctx.setLineDash([]);
+document.getElementById('a').textContent=Math.min(t,10).toFixed(1)+' 年 / '+na+' 道';
+document.getElementById('b').textContent=tau(t).toFixed(1)+' 年 / '+nb+' 道';
+const ph=document.getElementById('phase');
+if(t===0)ph.textContent='';else if(t<5)ph.textContent='去程中';else if(t<8)ph.textContent='弟弟已掉头，可哥哥还不知道';else if(t<10)ph.textContent='掉头的消息传回了地球';else ph.textContent='兄弟重逢';}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t=Math.min(t+dt/SPD,10.3);draw();if(t>=10.3){run=false;looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{if(t>=10.3)t=0;run=true;last=null;if(!looping){looping=true;requestAnimationFrame(loop);}};
+document.getElementById('rs').onclick=()=>{run=false;t=0;draw();};
+draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

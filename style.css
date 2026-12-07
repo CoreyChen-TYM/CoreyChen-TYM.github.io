@@ -263,3 +263,10 @@ a:focus-visible {
   }
 
 }
+
+.entries a.lang-alt {
+  margin-left: 6px;
+  color: #666;
+  font-size: 12px;
+  font-weight: 400;
+}

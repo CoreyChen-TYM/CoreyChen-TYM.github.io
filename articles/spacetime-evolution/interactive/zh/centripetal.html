@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>匀速圆周运动的加速度：a = v²/r</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>匀速圆周运动的加速度：a = v²/r</h1>
+<p class="sub">速度大小不变，方向一直在转。把相隔一小段时间的两个速度箭头尾巴对齐，它们的差 Δv 指向圆心。</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>左：半径为 r 的圆轨道。物体在 A 点的速度是蓝色箭头 v₁，过了一小段时间 Δt 到 B 点，速度是橙色箭头 v₂。两个箭头都沿切线，长度一样。</li>
+<li>右：把 v₁ 和 v₂ 的尾巴放在同一点。从 v₁ 的箭头尖到 v₂ 的箭头尖，就是速度的变化 Δv（红色）。</li>
+<li>灰色虚线标出 A、B 两点的中点方向指向圆心。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"转过的角度 Δθ"，看 Δv 的方向和大小怎样变化。点"转动"让物体沿圆走起来。</li></ul>
+<h2>看点</h2>
+<ul>
+<li>右边的两个速度箭头和 Δv 组成一个等腰三角形，顶角就是 Δθ，和左边转过的角度一样。</li>
+<li>Δθ 越小，Δv 的方向越接近指向圆心，|Δv| 越接近 v·Δθ（弧长近似弦长）。下方的比值趋近 1。</li>
+<li>Δt = 弧长 ÷ 速度 = rΔθ / v，所以 a = |Δv| / Δt → v·Δθ ÷ (rΔθ / v) = <b>v² / r</b>。</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">转过的角度 Δθ</label>
+  <input type="range" min="2" max="90" step="1" value="40" id="th" style="flex:1;min-width:160px;">
+  <span id="tho" style="font-size:14px;font-weight:500;min-width:40px;">40°</span>
+  <button id="go">转动</button>
+</div>
+<canvas id="cv" width="680" height="320" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">|Δv| ÷ v</div><div id="r1" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Δθ（弧度）</div><div id="r2" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">两者之比（→ 1）</div><div id="r3" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const th=document.getElementById('th'),tho=document.getElementById('tho');
+const CX=180,CY=165,R=105,VL=65,RX=510,RY=165;
+let phase=Math.PI/2+0.35,run=false,last=null,looping=false;
+function arrow(x0,y0,x1,y1,c,w){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=w||2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();const a=Math.atan2(y1-y0,x1-x0);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-10*Math.cos(a-0.4),y1-10*Math.sin(a-0.4));ctx.lineTo(x1-10*Math.cos(a+0.4),y1-10*Math.sin(a+0.4));ctx.closePath();ctx.fill();}
+function draw(){
+  ctx.clearRect(0,0,680,320);
+  const d=parseFloat(th.value)*Math.PI/180;
+  const a1=phase, a2=phase+d; // counter-clockwise motion (screen y flipped)
+  const P=a=>[CX+R*Math.cos(a),CY-R*Math.sin(a)];
+  const V=a=>[-Math.sin(a),-Math.cos(a)]; // tangent for ccw in screen coords
+  ctx.strokeStyle='rgba(0,0,0,0.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.stroke();
+  ctx.fillStyle='#1f1e1d';ctx.beginPath();ctx.arc(CX,CY,3,0,7);ctx.fill();ctx.font='12px sans-serif';ctx.fillText('圆心',CX+6,CY+14);
+  // arc swept
+  ctx.strokeStyle='#888780';ctx.lineWidth=3;ctx.beginPath();ctx.arc(CX,CY,R,-a2,-a1);ctx.stroke();
+  const [ax,ay]=P(a1),[bx,by]=P(a2),[v1x,v1y]=V(a1),[v2x,v2y]=V(a2);
+  ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(CX,CY);ctx.lineTo(ax,ay);ctx.moveTo(CX,CY);ctx.lineTo(bx,by);ctx.stroke();ctx.setLineDash([]);
+  arrow(ax,ay,ax+VL*v1x,ay+VL*v1y,'#378ADD');arrow(bx,by,bx+VL*v2x,by+VL*v2y,'#D85A30');
+  ctx.fillStyle='#1f1e1d';ctx.beginPath();ctx.arc(ax,ay,6,0,7);ctx.arc(bx,by,6,0,7);ctx.fill();
+  ctx.font='13px sans-serif';ctx.fillText('A',ax+8,ay+16);ctx.fillText('B',bx+8,by+16);
+  ctx.fillStyle='#378ADD';ctx.fillText('v₁',ax+VL*v1x+6,ay+VL*v1y);ctx.fillStyle='#D85A30';ctx.fillText('v₂',bx+VL*v2x+6,by+VL*v2y);
+  // right: tail to tail
+  const S=1.9*VL;
+  ctx.fillStyle='#1f1e1d';ctx.font='13px sans-serif';ctx.fillText("速度箭头尾巴对齐",RX-60,20);
+  const e1=[RX+S*v1x,RY+S*v1y],e2=[RX+S*v2x,RY+S*v2y];
+  arrow(RX,RY,e1[0],e1[1],'#378ADD');arrow(RX,RY,e2[0],e2[1],'#D85A30');
+  arrow(e1[0],e1[1],e2[0],e2[1],'#A32D2D',3);
+  ctx.fillStyle='#A32D2D';ctx.fillText('Δv',(e1[0]+e2[0])/2+8,(e1[1]+e2[1])/2+4);
+  // direction toward centre from midpoint of arc, shown at Δv midpoint
+  const am=(a1+a2)/2, toC=[-Math.cos(am),Math.sin(am)];
+  const mx=(e1[0]+e2[0])/2,my=(e1[1]+e2[1])/2;
+  ctx.setLineDash([3,3]);ctx.strokeStyle='#888780';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(mx-30*toC[0],my-30*toC[1]);ctx.lineTo(mx+30*toC[0],my+30*toC[1]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#888780';ctx.font='12px sans-serif';ctx.fillText("灰虚线：指向圆心的方向",RX-80,312);
+  const dv=2*Math.sin(d/2);
+  document.getElementById('r1').textContent=dv.toFixed(3);
+  document.getElementById('r2').textContent=d.toFixed(3);
+  document.getElementById('r3').textContent=(dv/d).toFixed(3);
+  tho.textContent=th.value+'°';
+}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;phase+=dt*0.8;draw();requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{run=!run;document.getElementById('go').textContent=run?'停下':'转动';last=null;if(run&&!looping){looping=true;requestAnimationFrame(loop);}};
+th.oninput=draw;draw();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

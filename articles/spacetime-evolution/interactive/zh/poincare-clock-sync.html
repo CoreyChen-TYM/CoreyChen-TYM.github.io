@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>庞加莱对钟：当地时间就是钟的读数</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>庞加莱对钟：当地时间就是钟的读数</h1>
+<p class="sub">运动的杆上用光信号"去回各一半"对钟，前面的钟会被拨慢 —— 正是洛伦兹的当地时间 t − vx/c²</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>这是以太（静止参照系）的视角。灰色长条是一根向右运动的杆（代表运动的实验室）。</li>
+<li>杆两端各有一只钟：A 在后、B 在前。A 走的是以太时间；B 一开始是"?"，要靠光信号对。读数单位是"光走一根杆长的时间"。</li>
+<li>黄色光点从 A 出发，追上 B，再弹回 A。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"杆子速度 / 光速"，点"发射光"。</li></ul>
+<h2>看点</h2>
+<table><tr><th>滑块</th><th>往程</th><th>返程</th><th>B 被拨慢</th></tr>
+<tr><td>0</td><td>1.00</td><td>1.00</td><td>0</td></tr>
+<tr><td>0.3</td><td>1.43</td><td>0.77</td><td>0.33</td></tr>
+<tr><td>0.5</td><td>2.00</td><td>0.67</td><td>0.67</td></tr></table>
+<p>杆上的人测不出单程光速，只能约定"去回各一半"，于是 B 被拨慢而他们毫无察觉。和 NTP 校时假设往返延迟对称是一回事。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">杆子速度 / 光速</label>
+  <input type="range" min="0" max="0.6" step="0.05" value="0.5" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.50</span>
+  <button id="go">发射光</button>
+</div>
+<canvas id="cv" width="680" height="200" style="width:100%;height:auto;display:block;"></canvas>
+<div id="msg" style="font-size:14px;color:var(--text-secondary);min-height:48px;margin-top:0.5rem;line-height:1.6;"></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:0.75rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">往程 A → B</div><div id="t1" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">返程 B → A</div><div id="t2" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">B 钟被拨慢了</div><div id="off" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">时间单位：光在静止时走一根杆长所需的时间</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout'),msg=document.getElementById('msg');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=100,L=200,XA0=40,Y=120;
+let t=0,run=false,last=null,done=false;
+function b(){return parseFloat(bs.value);}
+function T1(){return L/(C-b()*C);}function T2(){return L/(C+b()*C);}
+function u(x){return x/(L/C);}
+function stats(){const a=1/(1-b()),c=1/(1+b());
+document.getElementById('t1').textContent=a.toFixed(2);
+document.getElementById('t2').textContent=c.toFixed(2);
+document.getElementById('off').textContent=((a-c)/2).toFixed(2);
+bo.textContent=b().toFixed(2);}
+function clock(x,label,val,hl){
+ctx.fillStyle=hl?'rgba(239,159,39,0.18)':'rgba(136,135,128,0.12)';
+ctx.fillRect(x-42,Y-78,84,40);
+ctx.strokeStyle=hl?'#BA7517':col('--text-muted');ctx.lineWidth=1;ctx.strokeRect(x-42,Y-78,84,40);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText(label,x,Y-63);
+ctx.fillStyle=col('--text-primary');ctx.font='15px sans-serif';ctx.fillText(val,x,Y-45);ctx.textAlign='left';}
+function draw(){
+const W=cv.width;ctx.clearRect(0,0,W,cv.height);
+const v=b()*C,t1=T1(),t2=T2();
+const xa=XA0+v*t,xb=xa+L;
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(0,Y+30);ctx.lineTo(W,Y+30);ctx.stroke();
+ctx.fillStyle=col('--text-muted');ctx.font='12px sans-serif';ctx.fillText('以太（静止）',W-90,Y+48);
+ctx.fillStyle='rgba(136,135,128,0.45)';ctx.fillRect(xa,Y-6,L,12);
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.fillText('运动方向 →',xa+L/2-30,Y+24);
+ctx.fillStyle=col('--text-primary');ctx.beginPath();ctx.arc(xa,Y,6,0,7);ctx.fill();ctx.beginPath();ctx.arc(xb,Y,6,0,7);ctx.fill();
+clock(xa,'A 钟（后）',u(t).toFixed(2),false);
+let bval='?';let hl=false;
+if(t>=t1+t2){bval=u((t1+t2)/2+(t-t1)).toFixed(2);hl=true;}
+clock(xb,'B 钟（前）',bval,hl);
+let px=null;
+if(t<t1)px=XA0+C*t;else if(t<t1+t2)px=XA0+v*t1+L-C*(t-t1);
+if(px!==null){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(px,Y,7,0,7);ctx.fill();}
+if(run){
+if(t<t1)msg.textContent='光从 A 出发，追赶向前跑的 B……';
+else if(t<t1+t2)msg.textContent='光在以太时间 '+u(t1).toFixed(2)+' 到达 B，弹回 A……';
+}
+return t>=t1+t2;}
+function loop(ts){if(!run)return;if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;
+const fin=draw();
+if(fin&&!done){done=true;const t1=u(T1()),t2=u(T2()),h=(t1+t2)/2;
+msg.textContent='光回到 A，往返共 '+(t1+t2).toFixed(2)+'。杆上的人约定去回各一半，认为光到 B 时 B 应显示 '+h.toFixed(2)+'；可那一刻以太的真实时间是 '+t1.toFixed(2)+'。所以 B 被拨慢了 '+(t1-h).toFixed(2)+'。';}
+if(t>T1()+T2()+3){run=false;return;}
+requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{t=0;last=null;done=false;msg.textContent='';if(!run){run=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{stats();t=0;run=false;done=false;msg.textContent='';draw();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

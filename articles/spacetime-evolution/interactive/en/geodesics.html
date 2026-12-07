@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geodesics: plane and sphere</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>Geodesics: nobody turned, yet they met</h1>
+<p class="sub">On a curved surface, two "straightest paths" converge as if they attracted each other. This is curvature (the tidal effect).</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>Left: a flat sheet. Two walkers (orange and purple) stand side by side at the bottom, some distance apart.</li>
+<li>Right: a sphere (like the Earth). Two walkers stand side by side on the equator, the same distance apart.</li>
+<li>Everyone walks straight ahead (due north) without ever turning; their paths are drawn as lines.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Click "Go"; "Restart" replays it.</li></ul>
+<h2>What to notice</h2>
+<p>On the plane the distance stays at 100%; on the sphere it shrinks to 0 at the North Pole. Just by measuring their separation, the walkers can tell the ground is curved (Gauss). This is the counterpart of "two balls falling freely in a big elevator drifting together".</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;">
+  <button id="go">Go</button>
+  <button id="rs">Restart</button>
+</div>
+<canvas id="cv" width="680" height="380" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">On the plane, separation</div><div id="d1" style="font-size:22px;font-weight:500;">100%</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">On the sphere, separation</div><div id="d2" style="font-size:22px;font-weight:500;">100%</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const CX=500,CY=205,R=150,AL=0.38,DUR=5;
+const L1=-0.22,L2=0.22;
+let t=0,run=false,last=null,looping=false;
+function proj(lat,lon){const x=R*Math.cos(lat)*Math.sin(lon),y3=R*Math.sin(lat),z=R*Math.cos(lat)*Math.cos(lon);
+const ys=y3*Math.cos(AL)-z*Math.sin(AL),dep=z*Math.cos(AL)+y3*Math.sin(AL);return[CX+x,CY-ys,dep];}
+function curve(fn,n){ctx.beginPath();let pen=false;for(let i=0;i<=n;i++){const p=fn(i/n);if(p[2]<0){pen=false;continue;}if(!pen){ctx.moveTo(p[0],p[1]);pen=true;}else ctx.lineTo(p[0],p[1]);}ctx.stroke();}
+function draw(){
+ctx.clearRect(0,0,680,380);
+const f=Math.min(t/DUR,1);
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('flat sheet',20,20);ctx.fillText('curved sphere',380,20);
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;
+for(let x=40;x<=300;x+=26){ctx.beginPath();ctx.moveTo(x,40);ctx.lineTo(x,350);ctx.stroke();}
+for(let y=40;y<=350;y+=26){ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(300,y);ctx.stroke();}
+const fx1=170-34,fx2=170+34,y0=340,y1=340-280*f;
+ctx.lineWidth=2.5;ctx.strokeStyle='#D85A30';ctx.beginPath();ctx.moveTo(fx1,y0);ctx.lineTo(fx1,y1);ctx.stroke();
+ctx.strokeStyle='#7F77DD';ctx.beginPath();ctx.moveTo(fx2,y0);ctx.lineTo(fx2,y1);ctx.stroke();
+ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(fx1,y1,7,0,7);ctx.fill();
+ctx.fillStyle='#7F77DD';ctx.beginPath();ctx.arc(fx2,y1,7,0,7);ctx.fill();
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.stroke();
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;
+for(let k=-5;k<=5;k++){const lon=k*Math.PI/10;curve(s=>proj(-Math.PI/2+Math.PI*s,lon),80);}
+for(let k=1;k<=2;k++){const lat=k*Math.PI/6;curve(s=>proj(lat,-Math.PI+2*Math.PI*s),120);curve(s=>proj(-lat,-Math.PI+2*Math.PI*s),120);}
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1.5;curve(s=>proj(0,-Math.PI+2*Math.PI*s),160);
+const lat=f*Math.PI/2;
+ctx.lineWidth=2.5;
+ctx.strokeStyle='#D85A30';curve(s=>proj(lat*s,L1),60);
+ctx.strokeStyle='#7F77DD';curve(s=>proj(lat*s,L2),60);
+let p=proj(lat,L1);ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();
+p=proj(lat,L2);ctx.fillStyle='#7F77DD';ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();
+p=proj(Math.PI/2,0);ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.fillText('North Pole',p[0]+8,p[1]-6);
+p=proj(0,0.9);ctx.fillText('equator',p[0]+4,p[1]+16);
+document.getElementById('d1').textContent='100%';
+document.getElementById('d2').textContent=Math.round(Math.cos(lat)*100)+'%';
+if(f>=1){ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('Neither turned, yet they met at the pole',CX-110,CY+R+24);}}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;draw();if(t>=DUR){run=false;looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{if(t>=DUR)t=0;run=true;last=null;if(!looping){looping=true;requestAnimationFrame(loop);}};
+document.getElementById('rs').onclick=()=>{run=false;t=0;draw();};
+draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

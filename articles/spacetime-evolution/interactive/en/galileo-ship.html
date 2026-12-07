@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galileo’s ship: where does the dropped ball land?</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>Galileo’s ship: where does the dropped ball land?</h1>
+<p class="sub">A ship sails steadily; a ball is let go from the top of the mast. Does it land at the foot of the mast, or get left behind?</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>A ship moving steadily to the right; the vertical line is the mast. The blue ball is dropped from the masthead and leaves a trail.</li>
+<li>The green posts on the shore are landmarks; seen from the ship, they slide to the left.</li>
+<li>Tick "Aristotle’s expectation" to add a grey ball that loses its forward motion the moment it is released and drops straight down.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Choose "From the shore" or "From the ship", drag the ship’s speed, and click "Drop".</li></ul>
+<h2>What to notice</h2>
+<ul>
+<li>From the ship: the ball falls straight down and lands at the foot of the mast.</li>
+<li>From the shore: the ball follows a forward-curving parabola, but it keeps pace with the ship and still lands at the foot of the mast.</li>
+<li>The grey ball lands behind the mast. A real ball does not, because it leaves the hand already carrying the ship’s speed and keeps it (inertia).</li>
+<li>At any ship speed the result is the same: from what happens on board, you cannot tell whether the ship is moving.</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0;flex-wrap:wrap;">
+  <label><input type="radio" name="view" value="shore" checked> From the shore</label>
+  <label><input type="radio" name="view" value="ship"> From the ship</label>
+  <label><input type="checkbox" id="ari"> Aristotle’s expectation</label>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Ship speed</label>
+  <input type="range" min="0" max="8" step="0.5" value="4" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:60px;">4.0 m/s</span>
+  <button id="go">Drop</button>
+</div>
+<canvas id="cv" width="680" height="300" style="width:100%;height:auto;display:block;"></canvas>
+<p id="msg" style="font-size:14px;color:var(--text-secondary);min-height:1.5em"></p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo'),msg=document.getElementById('msg');
+const G=9.8,H=12,PX=14,WATER=230; // mast height 12 m, 14 px per metre
+let t=0,run=false,last=null,looping=false,shipX0=0;
+function v(){return parseFloat(sp.value);}
+function view(){return document.querySelector('input[name=view]:checked').value;}
+const fallT=Math.sqrt(2*H/G);
+function draw(){
+  ctx.clearRect(0,0,680,300);
+  const tf=Math.min(t,fallT);
+  // world positions (metres)
+  const shipX=v()*t;               // mast position
+  const ballX=v()*t, ballY=H-0.5*G*tf*tf;
+  const ariX=0;                      // stops moving horizontally
+  // camera: shore view follows nothing (fixed), ship view follows ship
+  const cam=view()==='ship'?shipX:0;
+  const X=x=>340+(x-cam)*PX - (view()==='shore'?v()*fallT*PX/2:0);
+  const DECK=WATER-20;const Y=y=>DECK-y*PX;
+  ctx.fillStyle='#e6f0fa';ctx.fillRect(0,WATER,680,70);
+  // shore stakes every 5 m
+  ctx.strokeStyle='#1D9E75';ctx.fillStyle='#1D9E75';ctx.lineWidth=2;
+  for(let s=-100;s<=100;s+=5){const x=X(s);if(x<-10||x>690)continue;ctx.beginPath();ctx.moveTo(x,WATER+60);ctx.lineTo(x,WATER+44);ctx.stroke();ctx.beginPath();ctx.arc(x,WATER+42,4,0,7);ctx.fill();}
+  // ship hull
+  const mx=X(shipX);
+  ctx.fillStyle='#f1efe8';ctx.strokeStyle='#5f5e5a';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(mx-110,WATER-20);ctx.lineTo(mx+110,WATER-20);ctx.lineTo(mx+85,WATER+12);ctx.lineTo(mx-85,WATER+12);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#1f1e1d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(mx,WATER-20);ctx.lineTo(mx,Y(H)-14);ctx.stroke();
+  // trail of real ball
+  ctx.strokeStyle='rgba(55,138,221,0.6)';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();
+  for(let s=0;s<=tf;s+=0.02){const bx=X(v()*s),by=Y(H-0.5*G*s*s);s===0?ctx.moveTo(bx,by):ctx.lineTo(bx,by);}ctx.stroke();ctx.setLineDash([]);
+  if(document.getElementById('ari').checked){
+    ctx.fillStyle='#b4b2a9';ctx.beginPath();ctx.arc(X(ariX),Y(Math.max(ballY,0))-7,7,0,7);ctx.fill();
+  }
+  ctx.fillStyle='#378ADD';ctx.beginPath();ctx.arc(X(ballX),Y(Math.max(ballY,0))-7,7,0,7);ctx.fill();
+  ctx.fillStyle='#1f1e1d';ctx.font='13px sans-serif';
+  ctx.fillText(view()==='ship'?'From the ship: the ship is still, the shore slides back':'From the shore: the shore is still, the ship sails right',10,20);
+  if(t>=fallT){
+    msg.textContent='The ball lands at the foot of the mast.'+(document.getElementById('ari').checked?'The grey ball lands about '+(v()*fallT).toFixed(1)+' m behind the mast.':'');
+  }
+}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt*0.6;if(t>fallT+1.2){run=false;}draw();requestAnimationFrame(loop);}
+function reset(){t=0;last=null;msg.textContent='';spo.textContent=v().toFixed(1)+' m/s';draw();}
+document.getElementById('go').onclick=()=>{reset();run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+sp.oninput=reset;document.querySelectorAll('input[name=view]').forEach(r=>r.onchange=draw);document.getElementById('ari').onchange=draw;
+reset();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

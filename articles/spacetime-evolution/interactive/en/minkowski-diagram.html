@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minkowski spacetime diagram</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>Minkowski spacetime diagram</h1>
+<p class="sub">The moving twin’s time axis and "now" line close like scissors towards the 45° light line; their tick marks lie on the same hyperbolas.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>Space (light-years) across, time (years) up; light is the 45° yellow dashed line.</li>
+<li>The grey grid is the stay-at-home twin’s frame: the blue vertical line is his worldline and the blue dots his years 1, 2, 3…; the horizontal grey lines are his "same moment".</li>
+<li>The orange slanted line is the travelling twin’s worldline (speed v); the orange dots are years 1, 2, 3… on his own clock.</li>
+<li>The thick orange line rising to the right from the origin is the traveller’s "now" (t' = 0); tick the box to show a set of pale orange "now" lines for his years 1, 2, 3….</li>
+<li>The curved grey dashed lines are hyperbolas: every point on one of them has the same "spacetime distance" from the origin.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Drag "Traveller’s speed / speed of light"; tick or untick "Show the traveller’s lines of simultaneity".</li></ul>
+<h2>What to notice</h2>
+<table><tr><th>Slider</th><th>γ</th><th>Traveller’s year 1 in the home frame</th><th>Traveller’s year-1 "now", Earth at</th></tr>
+<tr><td>0</td><td>1.000</td><td>1.00 yr</td><td>1.00 yr</td></tr>
+<tr><td>0.6</td><td>1.250</td><td>1.25 yr</td><td>0.80 yr</td></tr>
+<tr><td>0.9</td><td>2.294</td><td>2.29 yr</td><td>0.44 yr</td></tr></table>
+<p>Each says the other’s clock is slow, because they slice "now" in different directions. Interval² = time² − space² is agreed by every frame; that minus sign is the source of everything "strange" in relativity.</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 0.75rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Traveller’s speed / speed of light</label>
+  <input type="range" min="0" max="0.9" step="0.05" value="0.6" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.60</span>
+</div>
+<label style="font-size:14px;display:flex;align-items:center;gap:6px;margin:0 0 0.75rem;"><input type="checkbox" id="sim" checked> Show the traveller’s lines of simultaneity</label>
+<canvas id="cv" width="680" height="420" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">γ</div><div id="g" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Traveller’s year 1, in the home frame</div><div id="a" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Traveller’s year-1 "now", Earth’s year</div><div id="b" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout'),sim=document.getElementById('sim');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const S=70,OX=300,OY=395,XMIN=-4.2,XMAX=5.4,TMAX=5.5;
+const P=(x,t)=>[OX+S*x,OY-S*t];
+function line(x1,t1,x2,t2){const a=P(x1,t1),b=P(x2,t2);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+function dot(x,t,c,r){const p=P(x,t);ctx.fillStyle=c;ctx.beginPath();ctx.arc(p[0],p[1],r||5,0,7);ctx.fill();}
+function clipLine(t0,slope){let pts=[];for(let i=0;i<=200;i++){const x=XMIN+(XMAX-XMIN)*i/200;const t=t0+slope*x;if(t>=0&&t<=TMAX)pts.push([x,t]);}
+if(pts.length<2)return;ctx.beginPath();pts.forEach((q,i)=>{const p=P(q[0],q[1]);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});ctx.stroke();}
+function draw(){
+const b=parseFloat(bs.value),g=1/Math.sqrt(1-b*b);
+ctx.clearRect(0,0,680,420);
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;
+for(let x=Math.ceil(XMIN);x<=XMAX;x++)line(x,0,x,TMAX);
+for(let t=1;t<=5;t++)line(XMIN,t,XMAX,t);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1.5;line(XMIN,0,XMAX,0);
+ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(136,135,128,0.7)';ctx.lineWidth=1;
+for(let k=1;k<=5;k++){ctx.beginPath();let first=true;for(let i=0;i<=300;i++){const x=XMIN+(XMAX-XMIN)*i/300;const t=Math.sqrt(k*k+x*x);if(t>TMAX){first=true;continue;}const p=P(x,t);if(first){ctx.moveTo(p[0],p[1]);first=false;}else ctx.lineTo(p[0],p[1]);}ctx.stroke();}
+ctx.setLineDash([6,4]);ctx.strokeStyle='#EF9F27';ctx.lineWidth=1.5;line(0,0,TMAX,TMAX);line(0,0,-4.2,4.2);ctx.setLineDash([]);
+ctx.strokeStyle='#378ADD';ctx.lineWidth=2.5;line(0,0,0,TMAX);
+for(let k=1;k<=5;k++){dot(0,k,'#378ADD');ctx.fillStyle='#185FA5';ctx.font='12px sans-serif';const p=P(0,k);ctx.fillText(String(k),p[0]-16,p[1]+4);}
+if(sim.checked&&b>0){ctx.strokeStyle='rgba(216,90,48,0.35)';ctx.lineWidth=1;for(let k=1;k<=6;k++){clipLine(g*k*(1-b*b),b);}}
+ctx.strokeStyle='#D85A30';ctx.lineWidth=2.5;
+line(0,0,b*TMAX,TMAX);
+if(b>0){ctx.lineWidth=2.5;clipLine(0,b);}
+for(let k=1;k<=6;k++){const x=b*g*k,t=g*k;if(t<=TMAX){dot(x,t,'#D85A30');ctx.fillStyle='#993C1D';ctx.font='12px sans-serif';const p=P(x,t);ctx.fillText(String(k),p[0]+8,p[1]+4);}}
+if(sim.checked&&b>0){dot(0,1/g,'#D85A30',4);}
+ctx.font='12px sans-serif';
+ctx.fillStyle='#185FA5';let p=P(0,TMAX);ctx.fillText('home twin’s worldline',p[0]-86,p[1]+12);
+ctx.fillStyle='#993C1D';p=P(b*TMAX,TMAX);ctx.fillText('traveller’s worldline',p[0]+6,p[1]+12);
+ctx.fillStyle='#BA7517';p=P(-4,4);ctx.fillText('light',p[0]+8,p[1]);p=P(4.6,4.6);ctx.fillText('light',p[0]-18,p[1]);
+ctx.fillStyle=col('--text-secondary');p=P(XMAX,0);ctx.fillText('space (light-years)',p[0]-125,p[1]+18);
+p=P(-4.1,0);ctx.fillText('home twin’s "now"',p[0],p[1]-6);
+if(b>0){ctx.fillStyle='#993C1D';const x=4.6,t=b*x;if(t<=TMAX){p=P(x,t);ctx.fillText('traveller’s "now"',p[0]-80,p[1]+16);}}
+ctx.fillStyle=col('--text-secondary');p=P(0,TMAX);ctx.fillText('time (years)',p[0]+6,p[1]-4);
+document.getElementById('g').textContent=g.toFixed(3);
+document.getElementById('a').textContent=g.toFixed(2)+' yr';
+document.getElementById('b').textContent=(1/g).toFixed(2)+' yr';
+bo.textContent=b.toFixed(2);}
+bs.oninput=draw;sim.onchange=draw;draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

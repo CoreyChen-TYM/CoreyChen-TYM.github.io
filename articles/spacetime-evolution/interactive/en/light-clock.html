@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The light clock: moving clocks run slow</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>The light clock: moving clocks run slow</h1>
+<p class="sub">Seen from the platform, light in a passing clock travels on a slant: a longer path at the same speed, so each tick takes longer, by a factor γ.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>Top: a light clock at rest on the platform. The two lines are mirrors; the yellow dot bounces between them, and each round trip is one tick.</li>
+<li>Bottom: an identical clock on a train moving right. Its light leaves a zigzag trail. When the clock leaves on the right it re-enters on the left and the trail resets.</li>
+<li>The number beside each clock counts its ticks.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Drag "Train speed / speed of light", then click "Start". Changing the speed restarts the count.</li></ul>
+<h2>What to notice (after 10 ticks of the resting clock)</h2>
+<table><tr><th>Slider</th><th>γ</th><th>Moving clock, about</th></tr>
+<tr><td>0</td><td>1.00</td><td>10 ticks</td></tr>
+<tr><td>0.6</td><td>1.25</td><td>8 ticks</td></tr>
+<tr><td>0.8</td><td>1.67</td><td>6 ticks</td></tr>
+<tr><td>0.95</td><td>3.20</td><td>3 ticks</td></tr></table>
+<p>Pythagoras: (ct/2)² = L² + (vt/2)² ⇒ t = (2L/c)·γ. It is the same triangle as swimmer B crossing the river.</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Train speed / speed of light</label>
+  <input type="range" min="0" max="0.95" step="0.05" value="0.8" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.80</span>
+  <button id="go">Start</button>
+</div>
+<canvas id="cv" width="680" height="320" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Resting clock ticks</div><div id="n1" style="font-size:22px;font-weight:500;">0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Moving clock ticks</div><div id="n2" style="font-size:22px;font-weight:500;">0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Moving clock slower by (γ)</div><div id="gm" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=120,L=90,T1=45,B1=135,T2=200,B2=290,XS=110,XL=60,XR=640;
+let t=0,run=false,last=null,trail=[],lastWrap=0,looping=false;
+function b(){return parseFloat(bs.value);}
+function g(){return Math.sqrt(1-b()*b());}
+function tri(s){const p=((s%2)+2)%2;return p<1?p:2-p;}
+function stats(){bo.textContent=b().toFixed(2);document.getElementById('gm').textContent=(1/g()).toFixed(2);}
+function mirror(x,y){ctx.strokeStyle=col('--text-primary');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-30,y);ctx.lineTo(x+30,y);ctx.stroke();}
+function draw(){
+ctx.clearRect(0,0,680,320);
+const half=L/C;
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('Light clock at rest on the platform',10,20);
+mirror(XS,T1);mirror(XS,B1);
+const y1=B1-L*tri(t/half);
+ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(XS,y1,6,0,7);ctx.fill();
+const n1=Math.floor(t/(2*half)),n2=Math.floor(t*g()/(2*half));
+ctx.fillStyle=col('--text-primary');ctx.font='22px sans-serif';ctx.fillText(String(n1),XS+50,(T1+B1)/2+8);
+ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');ctx.fillText('ticks',XS+50,(T1+B1)/2+26);
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,160);ctx.lineTo(680,160);ctx.stroke();
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('Light clock on a train moving right',10,182);
+const v=b()*C,span=XR-XL;
+let dist=v*t,wraps=span>0?Math.floor(dist/span):0;
+if(wraps!==lastWrap){trail=[];lastWrap=wraps;}
+const x2=XL+(span>0?dist%span:0);
+const y2=B2-L*tri(t*g()/half);
+if(run)trail.push([x2,y2]);
+ctx.strokeStyle='rgba(239,159,39,0.6)';ctx.lineWidth=1.5;ctx.beginPath();
+trail.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});ctx.stroke();
+mirror(x2,T2);mirror(x2,B2);
+ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(x2,y2,6,0,7);ctx.fill();
+ctx.fillStyle=col('--text-primary');ctx.font='22px sans-serif';ctx.fillText(String(n2),x2+40,(T2+B2)/2+8);
+ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');ctx.fillText('ticks',x2+40,(T2+B2)/2+26);
+ctx.fillText('→',x2-6,B2+22);
+document.getElementById('n1').textContent=n1;document.getElementById('n2').textContent=n2;}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;draw();requestAnimationFrame(loop);}
+function reset(){t=0;trail=[];lastWrap=0;last=null;stats();draw();}
+document.getElementById('go').onclick=()=>{reset();run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{reset();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

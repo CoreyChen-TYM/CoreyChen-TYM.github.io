@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The twin paradox: a birthday signal every year</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>The twin paradox: a birthday signal every year</h1>
+<p class="sub">A star 3 light-years away; the traveller goes there and back at 0.6c (γ = 1.25). The stay-at-home twin lives 10 years and gets 8 signals; the traveller lives 8 years and gets 10.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>The blue circle on the left is the Earth (home twin); the small circle on the right is the star. The triangle is the traveller’s ship, which turns round at the star.</li>
+<li>Teal dots: the home twin’s yearly birthday signals (heading right). Orange dots: the traveller’s yearly signals (heading left).</li>
+<li>The two timelines below: when the home twin receives the traveller’s signals (orange marks, Earth years), and when the traveller receives the home twin’s (teal marks, his own years).</li>
+<li>The animation is in the Earth frame; one year takes about 1.2 s.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Click "Go" and watch the whole journey; "Restart" replays it.</li></ul>
+<h2>What to notice</h2>
+<table><tr><th></th><th>Home twin</th><th>Traveller</th></tr>
+<tr><td>Own time elapsed</td><td>10 years</td><td>8 years</td></tr>
+<tr><td>Slow rate (one every 2 years)</td><td>years 0–8, 4 signals</td><td>years 0–4, 2 signals</td></tr>
+<tr><td>Fast rate (one every half year)</td><td>years 8–10, 4 signals</td><td>years 4–8, 8 signals</td></tr></table>
+<p>The asymmetry: the traveller switches to the fast rate halfway through his trip, when he turns round; the home twin has to wait for the light from the turnaround and only switches in year 8. At the moment of turning, the traveller’s idea of "Earth’s present moment" jumps from year 3.2 to year 6.8 (2 × 0.6 × 3 = 3.6 years).</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;">
+  <button id="go">Go</button>
+  <button id="rs">Restart</button>
+  <span id="phase" style="font-size:14px;color:var(--text-secondary);"></span>
+</div>
+<canvas id="cv" width="680" height="290" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Home twin (Earth): elapsed / signals received</div><div id="a" style="font-size:22px;font-weight:500;">0.0 yr / 0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Traveller (ship): elapsed / signals received</div><div id="b" style="font-size:22px;font-weight:500;">0.0 yr / 0</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const X0=80,X1=600,Y=90,SPD=1.2;
+const px=x=>X0+(X1-X0)*x/3;
+const tx=t=>40+600*t/10.5;
+let t=0,run=false,last=null,looping=false;
+function ship(t){if(t<=5)return 0.6*t;if(t<=10)return 3-0.6*(t-5);return 0;}
+function tau(t){return 0.8*Math.min(t,10);}
+const eEmit=[1,2,3,4,5,6,7,8,9,10];
+const sEmit=[1,2,3,4,5,6,7,8].map(k=>{const te=k<=4?1.25*k:5+1.25*(k-4);return[te,ship(te)];});
+function eRecv(te){let lo=te,hi=10.0001;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(m-te>=ship(m)-1e-9)hi=m;else lo=m;}return hi;}
+const eArr=eEmit.map(te=>eRecv(te));
+const sArr=sEmit.map(([te,x])=>te+x);
+function draw(){
+ctx.clearRect(0,0,680,290);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px(0),Y);ctx.lineTo(px(3),Y);ctx.stroke();
+ctx.fillStyle='#378ADD';ctx.beginPath();ctx.arc(px(0),Y,16,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('Earth (home twin)',px(0),Y+36);
+ctx.fillStyle='#BA7517';ctx.beginPath();ctx.arc(px(3),Y,9,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.fillText('star',px(3),Y+36);
+ctx.fillText('3 light-years',px(1.5),Y+36);
+const sx=px(ship(t)),dir=(t<5)?1:-1;
+ctx.fillStyle=col('--text-primary');ctx.beginPath();
+ctx.moveTo(sx+12*dir,Y-26);ctx.lineTo(sx-8*dir,Y-34);ctx.lineTo(sx-8*dir,Y-18);ctx.closePath();ctx.fill();
+ctx.fillText('Traveller',sx,Y-42);
+eEmit.forEach((te,i)=>{if(t>=te&&t<eArr[i]){ctx.fillStyle='#1D9E75';ctx.beginPath();ctx.arc(px(t-te),Y-8,5,0,7);ctx.fill();}});
+sEmit.forEach(([te,x],i)=>{if(t>=te&&t<sArr[i]){ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(px(x-(t-te)),Y+8,5,0,7);ctx.fill();}});
+const ty1=200,ty2=250;
+ctx.textAlign='left';ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');
+ctx.fillText('When the home twin receives signals (Earth years)',40,ty1-24);
+ctx.fillText('When the traveller receives signals (his own years)',40,ty2-24);
+[ty1,ty2].forEach(y=>{ctx.strokeStyle=col('--text-muted');ctx.beginPath();ctx.moveTo(tx(0),y);ctx.lineTo(tx(10.5),y);ctx.stroke();
+for(let k=0;k<=10;k++){ctx.beginPath();ctx.moveTo(tx(k),y);ctx.lineTo(tx(k),y+4);ctx.stroke();ctx.fillStyle=col('--text-muted');ctx.textAlign='center';ctx.fillText(String(k),tx(k),y+16);}});
+ctx.textAlign='left';
+let na=0,nb=0;
+sArr.forEach(ta=>{if(t>=ta-1e-6){na++;ctx.fillStyle='#D85A30';ctx.fillRect(tx(ta)-2,ty1-12,4,12);}});
+eArr.forEach(ta=>{if(t>=ta-1e-6){nb++;const tt=tau(ta);ctx.fillStyle='#1D9E75';ctx.fillRect(tx(tt)-2,ty2-12,4,12);}});
+ctx.strokeStyle=col('--text-primary');ctx.setLineDash([3,3]);
+ctx.beginPath();ctx.moveTo(tx(Math.min(t,10)),ty1-14);ctx.lineTo(tx(Math.min(t,10)),ty1+2);ctx.stroke();
+ctx.beginPath();ctx.moveTo(tx(tau(t)),ty2-14);ctx.lineTo(tx(tau(t)),ty2+2);ctx.stroke();ctx.setLineDash([]);
+document.getElementById('a').textContent=Math.min(t,10).toFixed(1)+' yr / '+na+'';
+document.getElementById('b').textContent=tau(t).toFixed(1)+' yr / '+nb+'';
+const ph=document.getElementById('phase');
+if(t===0)ph.textContent='';else if(t<5)ph.textContent='Outbound';else if(t<8)ph.textContent='The traveller has turned round, but his twin doesn’t know yet';else if(t<10)ph.textContent='News of the turnaround reaches Earth';else ph.textContent='Reunion';}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t=Math.min(t+dt/SPD,10.3);draw();if(t>=10.3){run=false;looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{if(t>=10.3)t=0;run=true;last=null;if(!looping){looping=true;requestAnimationFrame(loop);}};
+document.getElementById('rs').onclick=()=>{run=false;t=0;draw();};
+draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

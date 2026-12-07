@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>场墙：麦克斯韦方程组只允许一种速度</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>场墙：麦克斯韦方程组只允许一种速度</h1>
+<p class="sub">猜一堵向前推进的"场墙"：墙后有电场和磁场，墙前什么都没有。法拉第定律和安培–麦克斯韦定律各给出一个条件，两个条件只在一个速度下能同时满足。</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>黑色粗竖线是墙的前沿，以速度 v 向右推进。墙后（左边）：蓝色箭头是向上的电场 E，橙色的 ⊙ 是指出屏幕的磁场 B；墙前（右边）没有场。</li>
+<li>上方的方框是法拉第回路，竖着跨在前沿上；下方的方框是安培–麦克斯韦回路（它实际躺在水平面上，这里示意画出）。方框里的阴影是已经被墙扫过的部分，墙每前进一点，阴影就多一条。</li>
+<li>下面两张卡片：按法拉第定律，E 必须等于 v·B；按安培–麦克斯韦定律，B 必须等于 μ₀ε₀·v·E。我们先固定 B，算出两种要求下的 E 各是多少。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"墙的速度 v"（以 3×10⁸ m/s 为单位），点"推进"。</li></ul>
+<h2>看点</h2>
+<ul>
+<li>v 小于 3×10⁸ m/s 时，安培–麦克斯韦要求的 E 比法拉第要求的大；v 更大时则反过来。两张卡片的数字只在 v = 1/√(μ₀ε₀) ≈ 3×10⁸ m/s 时相等。</li>
+<li>这个速度是从 μ₀、ε₀ 算出来的，而 μ₀、ε₀ 是用线圈和电容测出来的，和光毫无关系。</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">墙的速度 v（×3×10⁸ m/s）</label>
+  <input type="range" min="0.2" max="2" step="0.05" value="0.5" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:40px;">0.50</span>
+  <button id="go">推进</button>
+</div>
+<canvas id="cv" width="680" height="300" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">法拉第要求：E = v·B</div><div id="e1" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">安培–麦克斯韦要求：E = B ÷ (μ₀ε₀·v)</div><div id="e2" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">两个方程同时成立？</div><div id="ok" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-secondary)">卡片里固定 B = 1 微特斯拉，E 的单位是 V/m。</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo');
+const MU=4*Math.PI*1e-7,EPS=8.854e-12,C=1/Math.sqrt(MU*EPS);
+let x=200,run=false,last=null,looping=false;
+function b(){return parseFloat(sp.value);}
+function arrowUp(x0,y0,len,c){ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0,y0-len);ctx.stroke();ctx.beginPath();ctx.moveTo(x0,y0-len);ctx.lineTo(x0-5,y0-len+9);ctx.lineTo(x0+5,y0-len+9);ctx.closePath();ctx.fill();}
+function dot(x0,y0){ctx.strokeStyle='#D85A30';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x0,y0,6,0,7);ctx.stroke();ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(x0,y0,2,0,7);ctx.fill();}
+function loopBox(y0,label){const L=x-50,W=100,Hh=70;
+  ctx.fillStyle='rgba(55,138,221,0.15)';ctx.fillRect(L,y0,Math.min(W,x-L),Hh);
+  ctx.strokeStyle='#1f1e1d';ctx.setLineDash([5,4]);ctx.lineWidth=1.2;ctx.strokeRect(L,y0,W,Hh);ctx.setLineDash([]);
+  ctx.fillStyle='#1f1e1d';ctx.font='12px sans-serif';ctx.fillText(label,L+W+8,y0+14);}
+function draw(){
+  ctx.clearRect(0,0,680,300);
+  ctx.fillStyle='#f7f6f2';ctx.fillRect(0,0,x,300);
+  for(let gx=20;gx<x-10;gx+=40){for(let gy=60;gy<300;gy+=80){arrowUp(gx,gy+20,34,'#378ADD');dot(gx+20,gy+40);}}
+  ctx.strokeStyle='#1f1e1d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,300);ctx.stroke();
+  ctx.fillStyle='#1f1e1d';ctx.font='13px sans-serif';ctx.fillText('前沿 → v',x+6,20);ctx.fillText('这边还没有场',x+60,150>0?150:150);
+  loopBox(40,'法拉第回路');loopBox(180,'安培–麦克斯韦回路');
+  const v=b()*C,B=1e-6,E1=v*B,E2=B/(MU*EPS*v);
+  document.getElementById('e1').textContent=E1.toFixed(0)+' V/m';
+  document.getElementById('e2').textContent=E2.toFixed(0)+' V/m';
+  const ok=Math.abs(E1-E2)/E2<0.03;
+  document.getElementById('ok').textContent=ok?'✓ 成立，v ≈ '+(v/1e8).toFixed(3)+'×10⁸ m/s':'✗ 不成立';
+  document.getElementById('ok').style.color=ok?'#1D9E75':'#A32D2D';
+  spo.textContent=b().toFixed(2);
+}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;x+=dt*60*b();if(x>560)x=200;draw();requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{run=!run;document.getElementById('go').textContent=run?'停下':'推进';last=null;if(run&&!looping){looping=true;requestAnimationFrame(loop);}};
+sp.oninput=draw;draw();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

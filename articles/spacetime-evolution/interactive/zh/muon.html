@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>μ 子为什么能到达地面</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>μ 子为什么能到达地面</h1>
+<p class="sub">μ 子在 15 公里高空产生，平均只活 2.2 微秒。按牛顿的时间，它们几乎全会在半路衰变；实际上地面能测到不少。</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>左边一栏是大气层，顶上不断产生 μ 子（小点），以选定的速度往下飞；衰变的 μ 子会闪一下后消失。</li>
+<li>"从地面看"：大气层 15 公里厚，μ 子的钟慢了 γ 倍，平均寿命变成 γ × 2.2 微秒。</li>
+<li>"从 μ 子看"：它的钟正常，寿命就是 2.2 微秒；但冲过来的大气层被压缩到 15 ÷ γ 公里。</li>
+<li>右边的卡片：按两种说法算出的"到达地面的比例"（它们相等），以及"如果时间不会变慢"时的比例。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动速度，切换两种视角，点"开始"。</li></ul>
+<h2>看点</h2>
+<ul>
+<li>速度 0.995c 时 γ ≈ 10：两种说法算出的比例完全一样，都是约 10%；如果时间不会变慢，只有约 10⁻¹⁰，几乎为零。</li>
+<li>速度越接近光速，到达地面的比例越大。</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0;flex-wrap:wrap;">
+  <label><input type="radio" name="view" value="ground" checked> 从地面看</label>
+  <label><input type="radio" name="view" value="muon"> 从 μ 子看</label>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">μ 子速度 / 光速</label>
+  <input type="range" min="0.9" max="0.9995" step="0.0005" value="0.995" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:56px;">0.9950</span>
+  <button id="go">开始</button>
+</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+<canvas id="cv" width="260" height="360" style="width:260px;max-width:100%;height:auto;display:block;"></canvas>
+<div style="flex:1;min-width:220px;display:grid;gap:10px;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:0.8rem;"><div style="font-size:13px;color:var(--text-secondary);">γ</div><div id="gm" style="font-size:20px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:0.8rem;"><div style="font-size:13px;color:var(--text-secondary);" id="lab1">-</div><div id="a1" style="font-size:20px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:0.8rem;"><div style="font-size:13px;color:var(--text-secondary);">到达地面的比例</div><div id="a2" style="font-size:20px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:0.8rem;"><div style="font-size:13px;color:var(--text-secondary);">如果时间不会变慢</div><div id="a3" style="font-size:20px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:0.8rem;"><div style="font-size:13px;color:var(--text-secondary);">本次动画：已到达 / 已产生</div><div id="cnt" style="font-size:20px;font-weight:500;">-</div></div>
+</div></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo');
+const TAU=2.2e-6,H=15000,C=2.998e8,TOP=30,BOT=330;
+let ms=[],run=false,last=null,looping=false,made=0,arrived=0,acc=0;
+function b(){return parseFloat(sp.value);}
+function g(){return 1/Math.sqrt(1-b()*b());}
+function view(){return document.querySelector('input[name=view]:checked').value;}
+function fmt(p){return p<1e-3?p.toExponential(1):(p*100).toFixed(p<0.01?2:1)+'%';}
+function stats(){const gm=g(),t=H/(b()*C);spo.textContent=b().toFixed(4);
+  document.getElementById('gm').textContent=gm.toFixed(1);
+  if(view()==='ground'){document.getElementById('lab1').textContent='地面看：飞行时间 ÷ 被拉长的寿命';document.getElementById('a1').textContent=(t*1e6).toFixed(1)+' μs ÷ '+(gm*2.2).toFixed(1)+' μs';}
+  else{document.getElementById('lab1').textContent='μ 子看：大气层厚度 → 飞行时间 ÷ 寿命';document.getElementById('a1').textContent=(H/gm/1000).toFixed(2)+' km → '+(t/gm*1e6).toFixed(2)+' μs ÷ 2.2 μs';}
+  document.getElementById('a2').textContent=fmt(Math.exp(-t/(gm*TAU)));
+  document.getElementById('a3').textContent=fmt(Math.exp(-t/TAU));}
+function draw(){ctx.clearRect(0,0,260,360);
+  const thick=view()==='ground'?1:1/g();const top=BOT-(BOT-TOP)*thick;
+  ctx.fillStyle='#e6f0fa';ctx.fillRect(40,top,180,BOT-top);
+  ctx.fillStyle='#5f5e5a';ctx.fillRect(30,BOT,200,8);
+  ctx.fillStyle='#1f1e1d';ctx.font='12px sans-serif';ctx.fillText('地面（探测器）',90,352);
+  ctx.fillText(view()==='ground'?'大气层 15 km':'大气层 '+(15/g()).toFixed(2)+' km',140,Math.max(top-6,14));
+  ms.forEach(m=>{const y=top+(BOT-top)*m.f;ctx.fillStyle=m.dead?'rgba(163,45,45,'+Math.max(0,1-m.dead*3)+')':'#7F77DD';ctx.beginPath();ctx.arc(m.x,y,m.dead?6:3,0,7);ctx.fill();});
+  document.getElementById('cnt').textContent=arrived+' / '+made;}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;
+  // animation: whole flight takes 3 s on screen
+  const T=3,flight=H/(b()*C),p=Math.exp(-flight/(g()*TAU));
+  const lam=-Math.log(Math.max(p,1e-12))/T; // decay rate per screen second
+  acc+=dt*25;while(acc>=1){acc--;ms.push({x:50+Math.random()*160,f:0,dead:0});made++;}
+  ms.forEach(m=>{if(m.dead){m.dead+=dt;return;}m.f+=dt/T;if(Math.random()<lam*dt)m.dead=0.001;if(m.f>=1){arrived++;m.gone=true;}});
+  ms=ms.filter(m=>!m.gone&&m.dead<0.35);draw();requestAnimationFrame(loop);}
+function reset(){ms=[];made=0;arrived=0;acc=0;last=null;stats();draw();}
+document.getElementById('go').onclick=()=>{reset();run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+sp.oninput=reset;document.querySelectorAll('input[name=view]').forEach(r=>r.onchange=()=>{stats();draw();});
+reset();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

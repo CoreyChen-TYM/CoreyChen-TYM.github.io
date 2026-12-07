@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>火车闪光：同时性的相对性</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>火车闪光：同时性的相对性</h1>
+<p class="sub">车厢正中闪光：车上看同时到达前后门，站台上看先到后门</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>上半部分：火车上的人看到的（车厢不动，站台灰色刻度往左退）。</li>
+<li>下半部分：站台上的人看到的（站台不动，车厢往右开）。</li>
+<li>灰色长方形是车厢，左右竖条是后门、前门，光一到就变橙色；黄色光点是车厢正中灯发出的光。</li>
+<li>下半部分的虚线"闪光点"是闪光那一刻灯在站台上的位置：光以它为中心向两边跑，不会被车厢带走。</li>
+<li>下半部分车厢稍短，是长度收缩，不影响结论。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"火车速度 / 光速"，点"闪光"。</li></ul>
+<h2>看点</h2>
+<table><tr><th>滑块</th><th>火车上：后门 / 前门</th><th>站台上：后门 / 前门</th></tr>
+<tr><td>0</td><td>1.00 / 1.00</td><td>1.00 / 1.00</td></tr>
+<tr><td>0.3</td><td>1.00 / 1.00</td><td>0.73 / 1.36</td></tr>
+<tr><td>0.6</td><td>1.00 / 1.00</td><td>0.50 / 2.00</td></tr></table>
+<p>两人都对："同时"必须说明是在哪个参照系里。偏差约 v·L/c²，高铁 400 米车厢约 4×10⁻¹³ 秒。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">火车速度 / 光速</label>
+  <input type="range" min="0" max="0.6" step="0.05" value="0.6" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.60</span>
+  <button id="go">闪光</button>
+</div>
+<canvas id="cv" width="680" height="300" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">火车上看：后门 / 前门</div><div id="tt" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">站台上看：后门 / 前门</div><div id="tp" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">时间单位：光走半节车厢所需的时间（各自用自己的钟）</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=90,LT=280,H1=95,H2=235;
+let t=0,run=false,last=null;
+function b(){return parseFloat(bs.value);}
+function g(){return Math.sqrt(1-b()*b());}
+function stats(){const be=b(),gi=g();
+document.getElementById('tt').textContent='1.00 / 1.00';
+document.getElementById('tp').textContent=(gi/(1+be)).toFixed(2)+' / '+(gi/(1-be)).toFixed(2);
+bo.textContent=be.toFixed(2);}
+function car(xc,len,y,hitR,hitF){
+ctx.fillStyle='rgba(136,135,128,0.25)';ctx.fillRect(xc-len/2,y-22,len,44);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;ctx.strokeRect(xc-len/2,y-22,len,44);
+ctx.fillStyle=hitR?'#EF9F27':col('--text-secondary');ctx.fillRect(xc-len/2-4,y-22,8,44);
+ctx.fillStyle=hitF?'#EF9F27':col('--text-secondary');ctx.fillRect(xc+len/2-4,y-22,8,44);
+ctx.fillStyle=col('--text-primary');ctx.beginPath();ctx.arc(xc,y-16,4,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('后门',xc-len/2,y+38);ctx.fillText('前门',xc+len/2,y+38);ctx.fillText('灯',xc,y-26);ctx.textAlign='left';}
+function ground(y,off){ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(0,y+26);ctx.lineTo(680,y+26);ctx.stroke();
+for(let x=((off%50)+50)%50;x<680;x+=50){ctx.beginPath();ctx.moveTo(x,y+26);ctx.lineTo(x,y+34);ctx.stroke();}}
+function dot(x,y){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();}
+function draw(){
+ctx.clearRect(0,0,680,300);
+const be=b(),v=be*C,half=LT/2,tTrain=half/C;
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('火车上看（车厢不动，站台往左退）',10,18);
+ground(H1,-v*t);
+const hit1=t>=tTrain;
+car(340,LT,H1,hit1,hit1);
+if(run&&!hit1){dot(340-C*t,H1);dot(340+C*t,H1);}
+ctx.strokeStyle=col('--border');ctx.beginPath();ctx.moveTo(0,152);ctx.lineTo(680,152);ctx.stroke();
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('站台上看（站台不动，车厢往右开）',10,175);
+ground(H2,0);
+const Lc=LT*g(),X0=260,xc=X0+v*t;
+const tr=(Lc/2)/(C+v),tf=(Lc/2)/(C-v);
+ctx.setLineDash([4,4]);ctx.strokeStyle='#BA7517';ctx.beginPath();ctx.moveTo(X0,H2-40);ctx.lineTo(X0,H2+30);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='#BA7517';ctx.font='12px sans-serif';ctx.fillText('闪光点',X0+4,H2+48);
+car(xc,Lc,H2,t>=tr,t>=tf);
+if(run){if(t<tr)dot(X0-C*t,H2);if(t<tf)dot(X0+C*t,H2);}
+ctx.fillStyle=col('--text-primary');ctx.font='12px sans-serif';
+if(run&&hit1)ctx.fillText('前后门同时被照亮',490,H1-30);
+if(run&&t>=tr&&t<tf)ctx.fillText('后门先亮了！',xc-Lc/2-20,H2-30);
+if(run&&t>=tf)ctx.fillText('前门这才亮',xc+Lc/2-70,H2-30);
+return t>=Math.max(tf,tTrain)+1.5;}
+let looping=false;
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;
+if(draw()){looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{t=0;last=null;run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{stats();t=0;run=false;draw();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

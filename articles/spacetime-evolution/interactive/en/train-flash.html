@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A flash in the train: the relativity of simultaneity</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../index.html">← Back to “Physics Notes: How Our View of Space and Time Evolved”</a></p>
+<h1>A flash in the train: the relativity of simultaneity</h1>
+<p class="sub">A flash in the middle of the carriage reaches both doors together for the passengers, but the back door first for the platform.</p>
+<div class="note">
+<h2>What you see</h2>
+<ul>
+<li>Top: what someone on the train sees (the carriage is still; the grey platform marks slide left).</li>
+<li>Bottom: what someone on the platform sees (the platform is still; the carriage moves right).</li>
+<li>The grey rectangle is the carriage; the bars at each end are the back and front doors, which turn orange when the light arrives. The yellow dots are light from the lamp in the middle.</li>
+<li>The dashed line "flash point" in the bottom view marks where the lamp was on the platform at the moment of the flash: the light spreads out from there and is not carried along by the carriage.</li>
+<li>The carriage is a little shorter in the bottom view because of length contraction; this does not affect the conclusion.</li>
+</ul>
+<h2>How to use it</h2>
+<ul><li>Drag "Train speed / speed of light", then click "Flash".</li></ul>
+<h2>What to notice</h2>
+<table><tr><th>Slider</th><th>On the train: back / front</th><th>On the platform: back / front</th></tr>
+<tr><td>0</td><td>1.00 / 1.00</td><td>1.00 / 1.00</td></tr>
+<tr><td>0.3</td><td>1.00 / 1.00</td><td>0.73 / 1.36</td></tr>
+<tr><td>0.6</td><td>1.00 / 1.00</td><td>0.50 / 2.00</td></tr></table>
+<p>Both are right: "at the same time" only means something once you say which frame. The offset is about v·L/c², about 4×10⁻¹³ s for a 400 m high-speed train.</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">Train speed / speed of light</label>
+  <input type="range" min="0" max="0.6" step="0.05" value="0.6" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.60</span>
+  <button id="go">Flash</button>
+</div>
+<canvas id="cv" width="680" height="300" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Train view: back / front</div><div id="tt" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">Platform view: back / front</div><div id="tp" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">Time unit: light crossing half the carriage (each using their own clock)</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=90,LT=280,H1=95,H2=235;
+let t=0,run=false,last=null;
+function b(){return parseFloat(bs.value);}
+function g(){return Math.sqrt(1-b()*b());}
+function stats(){const be=b(),gi=g();
+document.getElementById('tt').textContent='1.00 / 1.00';
+document.getElementById('tp').textContent=(gi/(1+be)).toFixed(2)+' / '+(gi/(1-be)).toFixed(2);
+bo.textContent=be.toFixed(2);}
+function car(xc,len,y,hitR,hitF){
+ctx.fillStyle='rgba(136,135,128,0.25)';ctx.fillRect(xc-len/2,y-22,len,44);
+ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;ctx.strokeRect(xc-len/2,y-22,len,44);
+ctx.fillStyle=hitR?'#EF9F27':col('--text-secondary');ctx.fillRect(xc-len/2-4,y-22,8,44);
+ctx.fillStyle=hitF?'#EF9F27':col('--text-secondary');ctx.fillRect(xc+len/2-4,y-22,8,44);
+ctx.fillStyle=col('--text-primary');ctx.beginPath();ctx.arc(xc,y-16,4,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');ctx.font='12px sans-serif';ctx.textAlign='center';
+ctx.fillText('back',xc-len/2,y+38);ctx.fillText('front',xc+len/2,y+38);ctx.fillText('lamp',xc,y-26);ctx.textAlign='left';}
+function ground(y,off){ctx.strokeStyle=col('--text-muted');ctx.lineWidth=1;
+ctx.beginPath();ctx.moveTo(0,y+26);ctx.lineTo(680,y+26);ctx.stroke();
+for(let x=((off%50)+50)%50;x<680;x+=50){ctx.beginPath();ctx.moveTo(x,y+26);ctx.lineTo(x,y+34);ctx.stroke();}}
+function dot(x,y){ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();}
+function draw(){
+ctx.clearRect(0,0,680,300);
+const be=b(),v=be*C,half=LT/2,tTrain=half/C;
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('Train view (carriage still, platform sliding left)',10,18);
+ground(H1,-v*t);
+const hit1=t>=tTrain;
+car(340,LT,H1,hit1,hit1);
+if(run&&!hit1){dot(340-C*t,H1);dot(340+C*t,H1);}
+ctx.strokeStyle=col('--border');ctx.beginPath();ctx.moveTo(0,152);ctx.lineTo(680,152);ctx.stroke();
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('Platform view (platform still, carriage moving right)',10,175);
+ground(H2,0);
+const Lc=LT*g(),X0=260,xc=X0+v*t;
+const tr=(Lc/2)/(C+v),tf=(Lc/2)/(C-v);
+ctx.setLineDash([4,4]);ctx.strokeStyle='#BA7517';ctx.beginPath();ctx.moveTo(X0,H2-40);ctx.lineTo(X0,H2+30);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='#BA7517';ctx.font='12px sans-serif';ctx.fillText('flash point',X0+4,H2+48);
+car(xc,Lc,H2,t>=tr,t>=tf);
+if(run){if(t<tr)dot(X0-C*t,H2);if(t<tf)dot(X0+C*t,H2);}
+ctx.fillStyle=col('--text-primary');ctx.font='12px sans-serif';
+if(run&&hit1)ctx.fillText('Both doors lit at the same time',490,H1-30);
+if(run&&t>=tr&&t<tf)ctx.fillText('The back door lights first!',xc-Lc/2-20,H2-30);
+if(run&&t>=tf)ctx.fillText('Only now the front door',xc+Lc/2-70,H2-30);
+return t>=Math.max(tf,tTrain)+1.5;}
+let looping=false;
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;
+if(draw()){looping=false;return;}requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{t=0;last=null;run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{stats();t=0;run=false;draw();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

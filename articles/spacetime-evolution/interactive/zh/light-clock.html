@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光钟：运动的钟变慢</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>光钟：运动的钟变慢</h1>
+<p class="sub">站台上看，开过去的光钟里光走斜线，路更长、光速不变，所以每嘀嗒一下更久：慢 γ 倍</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>上面：静止在站台上的光钟。两条横线是镜子，黄色光点上下弹，来回一次算嘀嗒一下。</li>
+<li>下面：装在火车上向右开的同款光钟。光点后的轨迹线是锯齿形斜线。钟跑出右边后从左边重新进来，轨迹清空。</li>
+<li>钟旁的数字是它已经嘀嗒了几下。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"火车速度 / 光速"，点"开始"。中途改速度会从头计数。</li></ul>
+<h2>看点（静止钟走 10 下时）</h2>
+<table><tr><th>滑块</th><th>γ</th><th>运动钟大约</th></tr>
+<tr><td>0</td><td>1.00</td><td>10 下</td></tr>
+<tr><td>0.6</td><td>1.25</td><td>8 下</td></tr>
+<tr><td>0.8</td><td>1.67</td><td>6 下</td></tr>
+<tr><td>0.95</td><td>3.20</td><td>3 下</td></tr></table>
+<p>勾股定理：(ct/2)² = L² + (vt/2)² ⇒ t = (2L/c)·γ。和游泳比赛里横渡的乙是同一个三角形。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">火车速度 / 光速</label>
+  <input type="range" min="0" max="0.95" step="0.05" value="0.8" id="beta" style="flex:1;min-width:160px;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.80</span>
+  <button id="go">开始</button>
+</div>
+<canvas id="cv" width="680" height="320" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">静止钟嘀嗒次数</div><div id="n1" style="font-size:22px;font-weight:500;">0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">运动钟嘀嗒次数</div><div id="n2" style="font-size:22px;font-weight:500;">0</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">运动钟慢了几倍（γ）</div><div id="gm" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const C=120,L=90,T1=45,B1=135,T2=200,B2=290,XS=110,XL=60,XR=640;
+let t=0,run=false,last=null,trail=[],lastWrap=0,looping=false;
+function b(){return parseFloat(bs.value);}
+function g(){return Math.sqrt(1-b()*b());}
+function tri(s){const p=((s%2)+2)%2;return p<1?p:2-p;}
+function stats(){bo.textContent=b().toFixed(2);document.getElementById('gm').textContent=(1/g()).toFixed(2);}
+function mirror(x,y){ctx.strokeStyle=col('--text-primary');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-30,y);ctx.lineTo(x+30,y);ctx.stroke();}
+function draw(){
+ctx.clearRect(0,0,680,320);
+const half=L/C;
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('静止在站台上的光钟',10,20);
+mirror(XS,T1);mirror(XS,B1);
+const y1=B1-L*tri(t/half);
+ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(XS,y1,6,0,7);ctx.fill();
+const n1=Math.floor(t/(2*half)),n2=Math.floor(t*g()/(2*half));
+ctx.fillStyle=col('--text-primary');ctx.font='22px sans-serif';ctx.fillText(String(n1),XS+50,(T1+B1)/2+8);
+ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');ctx.fillText('下',XS+50,(T1+B1)/2+26);
+ctx.strokeStyle=col('--border');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,160);ctx.lineTo(680,160);ctx.stroke();
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';ctx.fillText('装在火车上、向右开过去的光钟',10,182);
+const v=b()*C,span=XR-XL;
+let dist=v*t,wraps=span>0?Math.floor(dist/span):0;
+if(wraps!==lastWrap){trail=[];lastWrap=wraps;}
+const x2=XL+(span>0?dist%span:0);
+const y2=B2-L*tri(t*g()/half);
+if(run)trail.push([x2,y2]);
+ctx.strokeStyle='rgba(239,159,39,0.6)';ctx.lineWidth=1.5;ctx.beginPath();
+trail.forEach((p,i)=>{if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});ctx.stroke();
+mirror(x2,T2);mirror(x2,B2);
+ctx.fillStyle='#EF9F27';ctx.beginPath();ctx.arc(x2,y2,6,0,7);ctx.fill();
+ctx.fillStyle=col('--text-primary');ctx.font='22px sans-serif';ctx.fillText(String(n2),x2+40,(T2+B2)/2+8);
+ctx.font='12px sans-serif';ctx.fillStyle=col('--text-secondary');ctx.fillText('下',x2+40,(T2+B2)/2+26);
+ctx.fillText('→',x2-6,B2+22);
+document.getElementById('n1').textContent=n1;document.getElementById('n2').textContent=n2;}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;draw();requestAnimationFrame(loop);}
+function reset(){t=0;trail=[];lastWrap=0;last=null;stats();draw();}
+document.getElementById('go').onclick=()=>{reset();run=true;if(!looping){looping=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{reset();};
+stats();draw();
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

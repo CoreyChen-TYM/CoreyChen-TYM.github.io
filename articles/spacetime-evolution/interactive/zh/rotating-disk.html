@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>转盘：圆周率变了</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>转盘：圆周率变了</h1>
+<p class="sub">在高速旋转的圆盘上用同样的小尺子量半径和圆周。量圆周的尺子顺着运动方向，会收缩；量半径的不会。</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>从盘外静止的人的角度看一个旋转的圆盘。蓝色的小尺子沿半径排成一列，橙色的小尺子沿边缘排成一圈。</li>
+<li>每把尺子静止时长度相同。沿边缘的尺子在运动方向上缩短为 1/γ，所以要更多把才能铺满一圈；沿半径的尺子和运动方向垂直，长度不变。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"盘边缘的速度 / 光速"，点"转动"。</li></ul>
+<h2>看点</h2>
+<ul>
+<li>速度为 0 时：边缘一圈的尺子数 ÷ 直径上的尺子数 = π。</li>
+<li>速度越大，边缘需要的尺子越多，比值 = π·γ，大于 π。盘上的人会说：这里的圆周和直径之比不是 π，平面几何不成立了。</li>
+</ul>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">盘边缘的速度 / 光速</label>
+  <input type="range" min="0" max="0.9" step="0.05" value="0.6" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:40px;">0.60</span>
+  <button id="go">转动</button>
+</div>
+<canvas id="cv" width="680" height="340" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">直径上的尺子数</div><div id="nd" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">边缘一圈的尺子数</div><div id="nc" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">圆周 ÷ 直径</div><div id="rt" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo');
+const CX=340,CY=170,R=140,ND=20; // radius = 10 rulers, diameter = 20
+let ph=0,run=false,last=null,looping=false;
+function b(){return parseFloat(sp.value);}
+function g(){return 1/Math.sqrt(1-b()*b());}
+function draw(){ctx.clearRect(0,0,680,340);
+  ctx.fillStyle='#f7f6f2';ctx.beginPath();ctx.arc(CX,CY,R,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;ctx.stroke();
+  const seg=R/(ND/2); // ruler rest length in px
+  // radial rulers along a diameter (rotating)
+  for(let i=0;i<ND;i++){const r0=-R+i*seg,r1=r0+seg*0.9;
+    ctx.strokeStyle='#378ADD';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(CX+r0*Math.cos(ph),CY+r0*Math.sin(ph));ctx.lineTo(CX+r1*Math.cos(ph),CY+r1*Math.sin(ph));ctx.stroke();}
+  // rim rulers: each contracted to seg/γ, count = 2πR/(seg/γ)
+  const len=seg/g(),n=2*Math.PI*R/len;
+  for(let i=0;i<Math.floor(n);i++){const a0=ph+i*len/R,a1=a0+len*0.85/R;
+    ctx.strokeStyle='#D85A30';ctx.lineWidth=6;ctx.beginPath();ctx.arc(CX,CY,R-4,a0,a1);ctx.stroke();}
+  ctx.fillStyle='#1f1e1d';ctx.font='13px sans-serif';ctx.fillText('盘外静止的人看',12,20);
+  ctx.fillStyle='#378ADD';ctx.fillText('半径方向：尺子不缩',12,320);ctx.fillStyle='#D85A30';ctx.fillText('边缘：尺子缩成 1/γ',520,320);
+  document.getElementById('nd').textContent=ND;
+  document.getElementById('nc').textContent=(n).toFixed(1);
+  document.getElementById('rt').textContent=(n/ND).toFixed(3)+(b()>0?'（π × '+g().toFixed(2)+'）':'（π）');
+  spo.textContent=b().toFixed(2);}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;ph+=dt*(0.3+2*b());draw();requestAnimationFrame(loop);}
+document.getElementById('go').onclick=()=>{run=!run;document.getElementById('go').textContent=run?'停下':'转动';last=null;if(run&&!looping){looping=true;requestAnimationFrame(loop);}};
+sp.oninput=draw;draw();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

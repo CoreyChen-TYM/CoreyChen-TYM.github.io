@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牛顿的大炮：一直在掉，却永远掉不到地上</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>牛顿的大炮：一直在掉，却永远掉不到地上</h1>
+<p class="sub">从高山顶上水平打出炮弹，打得越快，落得越远。快到一定程度，它往下掉的同时地面也弯走了。</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>中间的圆是地球（真实大小比例），顶上的小三角是一座高山（为了看得见，山画高了；计算里的出发点在地面以上 100 公里，忽略空气阻力）。</li>
+<li>炮弹沿水平方向打出，只受指向地心、按距离平方反比减弱的引力。橙色曲线是它的轨迹。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动"出膛速度"，点"开炮"。可以连开几炮，旧轨迹会保留成灰色，点"清空"擦掉。</li></ul>
+<h2>看点</h2>
+<table><tr><th>出膛速度</th><th>结果</th></tr>
+<tr><td>2–6 km/s</td><td>落回地面，越快落得越远</td></tr>
+<tr><td>约 7.9 km/s</td><td>绕地球一圈回到出发点：圆轨道</td></tr>
+<tr><td>8–9 km/s</td><td>椭圆轨道，在地球另一侧飞得更远</td></tr></table>
+<p>月亮就是这样一颗"炮弹"：它离地心约 60 个地球半径，每 27.3 天绕一圈。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;flex-wrap:wrap;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">出膛速度</label>
+  <input type="range" min="1" max="9" step="0.1" value="6" id="sp" style="flex:1;min-width:160px;">
+  <span id="spo" style="font-size:14px;font-weight:500;min-width:72px;">6.0 km/s</span>
+  <button id="go">开炮</button>
+  <button id="clr">清空</button>
+</div>
+<canvas id="cv" width="680" height="390" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">飞行时间</div><div id="ft" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">结果</div><div id="res" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const sp=document.getElementById('sp'),spo=document.getElementById('spo');
+const GM=3.986e14,RE=6.371e6,H0=1e5,CX=340,CY=180,RP=90,K=RP/RE;
+let old=[],path=[],st=null,run=false,last=null,looping=false,done='';
+function draw(){
+  ctx.clearRect(0,0,680,390);
+  ctx.fillStyle='#e6f0fa';ctx.beginPath();ctx.arc(CX,CY,RP,0,7);ctx.fill();
+  ctx.strokeStyle='#378ADD';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#5f5e5a';ctx.beginPath();ctx.moveTo(CX-10,CY-RP+1);ctx.lineTo(CX+10,CY-RP+1);ctx.lineTo(CX,CY-RP-14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#378ADD';ctx.font='13px sans-serif';ctx.fillText('地球',CX-12,CY+5);
+  const P=(x,y)=>[CX+x*K,CY-y*K];
+  ctx.lineWidth=1.5;
+  old.forEach(o=>{ctx.strokeStyle='rgba(0,0,0,0.22)';ctx.beginPath();o.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.stroke();});
+  ctx.strokeStyle='#D85A30';ctx.lineWidth=2;ctx.beginPath();path.forEach((p,i)=>{const q=P(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.stroke();
+  if(st){const q=P(st.x,st.y);ctx.fillStyle='#1f1e1d';ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();}
+}
+function step(dt){const r=Math.hypot(st.x,st.y),a=-GM/(r*r*r);st.vx+=a*st.x*dt;st.vy+=a*st.y*dt;st.x+=st.vx*dt;st.y+=st.vy*dt;st.t+=dt;
+  if(st.x<0)st.half=true;}
+function loop(ts){if(!run){looping=false;return;}if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;
+  for(let i=0;i<Math.round(dt*900/5);i++){step(5);const r=Math.hypot(st.x,st.y);
+    if(r<RE){const a=Math.atan2(st.x,st.y),sw=a>=0?a:a+2*Math.PI;done='落地：沿地面飞了约 '+Math.round(RE*sw/1000)+' 公里';run=false;break;}
+    if(st.half&&st.x>=0&&st.y>0){done='回到出发点：绕地球一圈（周期约 '+Math.round(st.t/60)+' 分钟）';run=false;break;}
+    if(st.t>4e4){done='还在飞';run=false;break;}}
+  path.push([st.x,st.y]);document.getElementById('ft').textContent=Math.round(st.t/60)+' 分钟';if(done)document.getElementById('res').textContent=done;draw();requestAnimationFrame(loop);}
+function fire(){if(path.length)old.push(path);path=[];done='';document.getElementById('res').textContent='飞行中';
+  st={x:0,y:RE+H0,vx:parseFloat(sp.value)*1000,vy:0,t:0,swept:0,half:false};path=[[st.x,st.y]];run=true;last=null;if(!looping){looping=true;requestAnimationFrame(loop);}}
+document.getElementById('go').onclick=fire;
+document.getElementById('clr').onclick=()=>{old=[];path=[];st=null;document.getElementById('ft').textContent='-';document.getElementById('res').textContent='-';draw();};
+sp.oninput=()=>{spo.textContent=parseFloat(sp.value).toFixed(1)+' km/s';};
+sp.oninput();draw();
+</script>
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>

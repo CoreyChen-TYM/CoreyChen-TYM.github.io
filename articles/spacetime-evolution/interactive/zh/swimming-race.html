@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>河里的游泳比赛（迈克耳孙实验的原理）</title>
+<style>
+:root{--text-primary:#1f1e1d;--text-secondary:#5f5e5a;--text-muted:#888780;--text-accent:#185FA5;--text-danger:#A32D2D;
+--bg-neutral:#f1efe8;--border:rgba(0,0,0,0.12);--border-strong:rgba(0,0,0,0.28);--border-accent:#378ADD;--radius:8px;
+--font-sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{font-family:var(--font-sans);max-width:720px;margin:24px auto;padding:0 16px;color:var(--text-primary);line-height:1.7;background:#fff}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+h2{font-size:16px;font-weight:500;margin:16px 0 4px}
+.sub{color:var(--text-secondary);font-size:14px;margin:0 0 12px}
+.note{background:#f7f6f2;border-radius:12px;padding:4px 16px 12px;font-size:14px;margin-bottom:16px}
+.note ul{margin:4px 0;padding-left:20px}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%}
+td,th{border:0.5px solid var(--border);padding:4px 8px;text-align:left;font-weight:400}
+th{background:var(--bg-neutral)}
+button{font:inherit;font-size:14px;padding:6px 14px;border:0.5px solid var(--border-strong);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--text-primary)}
+button:hover{background:rgba(0,0,0,0.05)}
+input[type=range]{accent-color:#378ADD}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ti{display:none}
+.foot{font-size:12px;color:var(--text-muted);margin-top:24px}
+</style>
+</head>
+<body>
+<p class="back" style="font-size:13px;margin:0 0 12px"><a href="../../zh.html">← 返回《物理学笔记：时空观的演化》</a></p>
+<h1>河里的游泳比赛</h1>
+<p class="sub">迈克耳孙–莫雷实验的原理：顺流再逆流，总比横渡往返慢</p>
+<div class="note">
+<h2>画面里有什么</h2>
+<ul>
+<li>蓝色区域是河，小箭头是水流（朝右），箭头动得越快，水流越急。</li>
+<li>橙色圆点是甲（左上横虚线）：先顺流往右游到头，再逆流游回起点。</li>
+<li>紫色圆点是乙（右边竖虚线）：横渡过河再游回。他看起来笔直上下，是因为一直把头偏向上游抵消水流。</li>
+<li>两条虚线一样长，两人游速也一样。</li>
+</ul>
+<h2>怎么操作</h2>
+<ul><li>拖动滑块"水流速度 / 泳速"，再点"开始"，两人同时出发。</li></ul>
+<h2>看点</h2>
+<table><tr><th>滑块</th><th>甲</th><th>乙</th><th>甲/乙</th></tr>
+<tr><td>0</td><td>1.00</td><td>1.00</td><td>1.000</td></tr>
+<tr><td>0.6</td><td>1.56</td><td>1.25</td><td>1.25（甲大部分时间耗在逆流）</td></tr>
+<tr><td>0.9</td><td>5.26</td><td>2.29</td><td>2.29</td></tr></table>
+<p>甲 = 1/(1−v²/c²)，乙 = 1/√(1−v²/c²)，比值 γ = 1/√(1−v²/c²)。把河换成以太、泳者换成光，就是迈克耳孙干涉仪的两条臂。真实以太风只相当于滑块 0.0001。</p>
+</div>
+<div style="display:flex;align-items:center;gap:12px;margin:0.5rem 0 1rem;">
+  <label style="font-size:14px;color:var(--text-secondary);white-space:nowrap;">水流速度 / 泳速</label>
+  <input type="range" min="0" max="0.9" step="0.05" value="0.6" id="beta" style="flex:1;">
+  <span id="bout" style="font-size:14px;font-weight:500;min-width:36px;">0.60</span>
+  <button id="go">开始</button>
+</div>
+<canvas id="cv" width="680" height="250" style="width:100%;height:auto;display:block;"></canvas>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:1rem;">
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">甲：顺流 + 逆流</div><div id="ta" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">乙：横渡往返</div><div id="tb" style="font-size:22px;font-weight:500;">-</div></div>
+  <div style="background:var(--bg-neutral);border-radius:var(--radius);padding:1rem;"><div style="font-size:13px;color:var(--text-secondary);">甲 / 乙</div><div id="tr" style="font-size:22px;font-weight:500;">-</div></div>
+</div>
+<p style="font-size:13px;color:var(--text-muted);margin:0.5rem 0 0;">时间单位：没有水流时游一个来回所需的时间</p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const bs=document.getElementById('beta'),bo=document.getElementById('bout');
+const cs=getComputedStyle(document.documentElement);
+const col=n=>cs.getPropertyValue(n).trim()||'#888';
+const L=150,C=75,ax0=110,ay=75,bx=520,by0=210;
+let t=0,run=false,last=null,phase=0;
+function beta(){return parseFloat(bs.value);}
+function stats(){const b=beta();const a=1/(1-b*b),c=1/Math.sqrt(1-b*b);
+document.getElementById('ta').textContent=a.toFixed(2);
+document.getElementById('tb').textContent=c.toFixed(2);
+document.getElementById('tr').textContent=(a/c).toFixed(3);bo.textContent=b.toFixed(2);}
+function posA(tt){const v=beta()*C;const t1=L/(C+v),t2=L/(C-v);
+if(tt<t1)return[ax0+(C+v)*tt,false];if(tt<t1+t2)return[ax0+L-(C-v)*(tt-t1),false];return[ax0,true];}
+function posB(tt){const u=Math.sqrt(C*C-(beta()*C)**2);const t1=L/u;
+if(tt<t1)return[by0-u*tt,false];if(tt<2*t1)return[by0-L+u*(tt-t1),false];return[by0,true];}
+function draw(){
+const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+ctx.fillStyle='rgba(55,138,221,0.12)';ctx.fillRect(0,40,W,190);
+ctx.strokeStyle='rgba(55,138,221,0.5)';ctx.lineWidth=1.5;
+const off=(phase*beta()*C)%80;
+for(let y=60;y<230;y+=40){for(let x=-80+off;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,y+12);ctx.lineTo(x+24,y+12);ctx.lineTo(x+18,y+7);ctx.moveTo(x+24,y+12);ctx.lineTo(x+18,y+17);ctx.stroke();}}
+ctx.fillStyle=col('--text-secondary');ctx.font='13px sans-serif';
+ctx.fillText('河水流向 →',W-100,30);
+ctx.setLineDash([4,4]);ctx.strokeStyle=col('--text-muted');
+ctx.beginPath();ctx.moveTo(ax0,ay);ctx.lineTo(ax0+L,ay);ctx.stroke();
+ctx.beginPath();ctx.moveTo(bx,by0);ctx.lineTo(bx,by0-L);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle=col('--text-primary');ctx.font='13px sans-serif';
+ctx.fillText('甲',ax0-24,ay+5);ctx.fillText('乙',bx+12,by0+5);
+const [xa,da]=posA(t),[yb,db]=posB(t);
+ctx.fillStyle='#D85A30';ctx.beginPath();ctx.arc(xa,ay,9,0,7);ctx.fill();
+ctx.fillStyle='#7F77DD';ctx.beginPath();ctx.arc(bx,yb,9,0,7);ctx.fill();
+ctx.fillStyle=col('--text-secondary');
+if(da)ctx.fillText('甲到达',ax0+20,ay+28);if(db)ctx.fillText('乙到达',bx+16,by0-10);
+return da&&db;}
+function loop(ts){if(!run)return;if(last===null)last=ts;const dt=Math.min((ts-last)/1000,0.05);last=ts;t+=dt;phase+=dt;
+if(draw()){run=false;requestAnimationFrame(idle);return;}requestAnimationFrame(loop);}
+function idle(ts){if(run)return;if(last===null)last=ts;phase+=Math.min((ts-last)/1000,0.05);last=ts;draw();requestAnimationFrame(idle);}
+document.getElementById('go').onclick=()=>{t=0;last=null;if(!run){run=true;requestAnimationFrame(loop);}};
+bs.oninput=()=>{const was=run;stats();t=0;run=false;last=null;if(was)requestAnimationFrame(idle);};
+stats();requestAnimationFrame(idle);
+</script>
+
+
+
+<style>.embedded body{margin:8px auto}.embedded .back{display:none}</style>
+<script>
+(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');
+function send(){parent.postMessage({spacetimeFrame:location.pathname,h:document.documentElement.scrollHeight},'*');}
+addEventListener('load',send);if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);send();})();
+</script>
+</body>
+</html>
