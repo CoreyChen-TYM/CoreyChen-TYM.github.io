@@ -13,6 +13,7 @@
 <script src="../../image-viewer.js" defer></script>
 <script src="click-data.js" defer></script>
 <script src="click-viz.js" defer></script>
+<script src="knob-demo.js" defer></script>
 </head>
 <body class="article-page">
 <header><a class="site-title" href="../../index.html">Corey Chen</a><a class="email" href="mailto:corey.chen@tymphany.com">corey.chen@tymphany.com</a></header>
@@ -178,7 +179,21 @@ int main(void)
 <figure class="wide-figure"><a class="figure-image" href="images/gain-curves.svg" title="View full image"><img src="images/gain-curves.svg" width="880" height="300" alt="Gain over time from 0.98 s to 1.15 s: gain_step.c drops straight from 1.0 to 0.5; gain_smooth.c curves down to 0.5 over about 100 ms." loading="lazy" decoding="async"></a><figcaption>The gain over time: a cliff, and a slope.</figcaption></figure>
 <p>The gain covers about two-thirds of the way in 23 ms and is practically there after about 100 ms: instant to the hand on the knob, with no cliff left for the ear.</p>
 
-<h2 id="beyond-gain">4. Not just gain</h2>
+<h2 id="knob-fast">4. Turning the knob fast</h2>
+<p>So far the gain has made one tidy jump. A real knob is messier. Twist it quickly and the target becomes a staircase, with a small new step every time the control updates. Without smoothing, every stair is a little cliff, and together they crackle. With smoothing, the gain chases the target and the stairs melt into one curve.</p>
+<p>Try it below. Press play, then drag the slider back and forth as fast as possible, with smoothing on and off. The red line is the target the slider asks for; the green line is the gain actually applied.</p>
+<figure class="knob-demo">
+<div class="knob-controls">
+<button type="button" class="knob-play" aria-pressed="false">▶ Play tone</button>
+<label class="knob-volume">Volume <input type="range" class="knob-slider" min="-40" max="0" step="1" value="-6"> <span class="knob-readout">−6 dB</span></label>
+<label class="knob-toggle"><input type="checkbox" class="knob-smooth" checked> Smoothing</label>
+</div>
+<canvas class="knob-plot" aria-label="Live plot of the last three seconds: the target gain set by the slider in red, and the gain actually applied in green."></canvas>
+<figcaption>A 1 kHz tone with a live volume slider. <strong>Turn the volume down first.</strong> Smoothing uses the same 23 ms time constant as <code>si.smoo</code>.</figcaption>
+</figure>
+<p>However wildly the slider moves, with smoothing on the green line never jumps. It’s always on its way to the target, a little at a time.</p>
+
+<h2 id="beyond-gain">5. Not just gain</h2>
 <p>Volume is the easiest example, but the same problem shows up with any setting that changes while audio is playing: a filter’s cutoff, an EQ band’s boost, a pan position, a delay time. Change them in one step and the result is clicks or zipper noise, so audio code smooths them too. Sometimes with this same one-pole smoother, sometimes with a straight-line ramp over a fixed time, sometimes by crossfading between the old and new settings.</p>
 <p>In a car we hear this all the time without noticing: the music fading out when we press mute instead of cutting off, or quietly ducking under a navigation prompt.</p>
 
